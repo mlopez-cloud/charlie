@@ -45,7 +45,7 @@ async function juega(k){
   if(!pulso)return aviso('Primero toca Conectar.');
   despiertaVoz();corta();aviso('');
   const yo=++turno;corriendo=true;
-  const caja=$('#jx');caja.replaceChildren();$('#dice').textContent='…';
+  const caja=$('#jx');caja.replaceChildren();$('#dice').textContent='…';rostro(CARAS.Feliz);
   $('#menu').hidden=true;$('#jugando').hidden=false;$('#jnom').textContent=JUEGOS[k].n;scrollTo(0,0);
   const vivo=()=>{if(yo!==turno)throw new Error('detenido')};
   const J={caja,vivo,sigue:()=>yo===turno,
@@ -130,6 +130,25 @@ const JUEGOS={
       if(movio>3){J.cara('Sorpresa');J.ya(ERROR);await J.di(azar(['¡Te vi! Regresa al inicio.','¡Te moviste! Vuelve a empezar.']));await J.duerme(4000)}
       else if(b<150)await J.di('Muy bien, no te moviste.')}
     await J.di('¡Fin del juego! Juegas muy bien.')}},
+  estatuas:{e:'🗿',n:'Estatuas',f:async J=>{
+    await J.di('Baila conmigo. Cuando pare la música, ¡quédate como estatua!');const canciones=Object.keys(BAILES);
+    for(let i=1;i<=5;i++){
+      J.marcador(`🎵 ¡A bailar! Ronda ${i} de 5`);J.ya('b '+canciones[i%3]);await J.duerme(3500+Math.random()*4500);
+      await J.haz('s');J.cara('Sorpresa');J.ya('l '+TINTE.rojo);J.marcador('🗿 ¡Estatua!');await J.di('¡Estatua!');J.cara('Sorpresa');
+      for(let n=3;n;n--){J.marcador('🗿 No te muevas… '+n);await J.duerme(1000)}
+      J.ya('l '+TINTE.verde);J.ya(BIEN);J.cara('Feliz');await J.di(azar(['¡Muy bien! Parecías de piedra.','¡Qué estatua tan chistosa!','¡Nadie se movió! ¿O sí?']))}
+    await J.di(`¡Ganaste, ${amigo()}! Eres la mejor estatua del mundo.`);await festeja(J)}},
+  dientes:{e:'🪥',n:'Lávate los dientes',seg:30,f:async J=>{
+    await J.di('¡Hora de lavarnos los dientes! Toma tu cepillo. Son dos minutos y yo te acompaño.');
+    if(await J.elige([['si','🪥 ¡Listo!','#6fdc9a'],['no','Ahora no']])==='no')return;
+    const zonas=['los dientes de arriba, por fuera','los dientes de abajo, por fuera','los dientes de arriba, por dentro','los dientes de abajo, por dentro'],seg=JUEGOS.dientes.seg;
+    for(let z=0;z<4;z++){
+      J.ya('l '+TINTE[COLORES[z]]);const f=Date.now()+seg*1000;await J.di(`${z?'Ahora':'Empezamos con'} ${zonas[z]}.`);let k=0;
+      while(Date.now()<f){
+        const falta=Math.ceil((f-Date.now())/1000)+seg*(3-z);J.marcador(`🪥 Parte ${z+1} de 4 · Faltan ${falta/60|0}:${String(falta%60).padStart(2,'0')}`);
+        J.cara(BOCAS[k%2?1:2]);if(k%4===0)J.ya(pct(k%8?62:38,500));if(k%2===0)J.ya(`m ${[523,587,659,587][k/2%4]} 90 0 60 784 70`);k++;await J.duerme(500)}
+      if(z<3)J.ya(BIEN)}
+    J.ya(pct(50));await J.di('¡Terminamos! Enjuágate. ¡Tus dientes brillan como estrellas!');await festeja(J)}},
   colores:{e:'🎨',n:'Busca colores',f:async J=>{
     let p=0;await J.haz(pct(50));await J.di('Voy a pedirte colores. Busca algo de ese color y pégalo a la luz blanca de mi mano.');
     for(const c of[...COLORES].sort(()=>Math.random()-.5)){

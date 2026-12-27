@@ -63,6 +63,11 @@ grid-template-areas:"vel vel" "caras caras" "bi bd" "pal dia";-webkit-user-selec
 #rombo button:nth-child(1){left:29.5%;top:0;background:#ffc800}#rombo button:nth-child(2){right:0;top:29.5%;background:#ff8f8f}#rombo button:nth-child(3){left:29.5%;bottom:0;background:#6fdc9a}#rombo button:nth-child(4){left:0;top:29.5%;background:#c9a2ff}
 nav{gap:2px;padding-left:4px;padding-right:4px}nav button{min-width:0;font-size:11.5px;line-height:1.2;padding:4px 0}nav button span{display:block;font-size:20px}
 .cartas{grid-template-columns:repeat(auto-fill,minmax(104px,1fr))}.carta{min-height:104px;font-size:14.5px;line-height:1.2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;border-radius:18px;box-shadow:0 3px 0 var(--raya)}.carta span{font-size:36px;line-height:1}
+#escena{display:flex;gap:14px;align-items:center;margin:12px 0}#escena #dice{flex:1;margin:0;position:relative;min-width:0;padding:16px;font-size:20px}
+#dice::before{content:"";position:absolute;left:-9px;top:50%;margin-top:-9px;border:9px solid transparent;border-left:0;border-right-color:var(--tinta)}
+#rostro{width:104px;height:104px;flex:none;box-sizing:border-box;padding:12px;border-radius:22px;background:#0b1120;border:4px solid #f4f6fa;box-shadow:0 0 0 2px var(--raya),0 6px 14px #0003;display:grid;grid-template-columns:repeat(5,1fr);gap:3px}
+#rostro i{border-radius:3px;background:#1d2740;transition:background .08s}#rostro i.x{background:#ffc21a;box-shadow:0 0 6px #ffb300aa}
+@media (max-width:360px){#rostro{width:84px;height:84px;padding:9px}#escena #dice{font-size:18px;padding:12px}}
 #dice{background:var(--tinta);color:#fff;border-radius:20px;padding:20px;font-size:22px;font-weight:650;line-height:1.3;min-height:104px;display:flex;align-items:center;justify-content:center;text-align:center;margin:10px 0}
 #jx .marca{font-size:20px;font-weight:700;text-align:center;margin:12px 0}#jx .ops button,#jx .grande{min-height:72px;font-size:18px}#jx .grande{width:100%;background:var(--ama)}
 .simon{min-height:120px!important;filter:saturate(.75) brightness(.82);border:6px solid transparent;border-radius:22px;touch-action:none}.simon.on,.simon:active{filter:brightness(1.12) saturate(1.3);border-color:var(--tinta)}
@@ -97,7 +102,7 @@ body.juega header{padding-top:4px;padding-bottom:4px}#p-jugar{min-height:0;grid-
 <p class="nota">La voz sale de este teléfono y Charlie mueve la boca. Sube el volumen y quita el modo silencio.</p></div>
 </div>
 <div id="jugando" hidden><div class="fila"><h2 id="jnom" style="flex:1;margin:0"></h2><button id="jfin">Terminar</button></div>
-<p id="dice" aria-live="polite"></p><div id="jx"></div></div>
+<div id="escena"><div id="rostro" aria-hidden="true"></div><p id="dice" aria-live="polite"></p></div><div id="jx"></div></div>
 </section>
 
 <section id="p-control" hidden>
@@ -192,7 +197,8 @@ function manda(b){
   fila=x.catch(()=>{});
   return x;
 }
-const linea=t=>manda([6,...new TextEncoder().encode(t+'\n')]);
+const linea=t=>{const c=/ c (\d{25})$/.exec(t);if(c)rostro(c[1]);return manda([6,...new TextEncoder().encode(t+'\n')])};
+const rostro=c=>{const r=$('#rostro');if(!r.children.length)r.append(...[...c].map(()=>el('i')));[...c].forEach((x,i)=>r.children[i].className=x>'0'?'x':'')};   // copia en pantalla la cara del robot
 const u32=n=>[n&255,n>>8&255,n>>16&255,n>>>24&255];
 // Manda una orden y espera a que Charlie avise que la terminó.
 function pide(orden,ms=15000){
@@ -669,7 +675,7 @@ async function juega(k){
   if(!pulso)return aviso('Primero toca Conectar.');
   despiertaVoz();corta();aviso('');
   const yo=++turno;corriendo=true;
-  const caja=$('#jx');caja.replaceChildren();$('#dice').textContent='…';
+  const caja=$('#jx');caja.replaceChildren();$('#dice').textContent='…';rostro(CARAS.Feliz);
   $('#menu').hidden=true;$('#jugando').hidden=false;$('#jnom').textContent=JUEGOS[k].n;scrollTo(0,0);
   const vivo=()=>{if(yo!==turno)throw new Error('detenido')};
   const J={caja,vivo,sigue:()=>yo===turno,
@@ -754,6 +760,25 @@ const JUEGOS={
       if(movio>3){J.cara('Sorpresa');J.ya(ERROR);await J.di(azar(['¡Te vi! Regresa al inicio.','¡Te moviste! Vuelve a empezar.']));await J.duerme(4000)}
       else if(b<150)await J.di('Muy bien, no te moviste.')}
     await J.di('¡Fin del juego! Juegas muy bien.')}},
+  estatuas:{e:'🗿',n:'Estatuas',f:async J=>{
+    await J.di('Baila conmigo. Cuando pare la música, ¡quédate como estatua!');const canciones=Object.keys(BAILES);
+    for(let i=1;i<=5;i++){
+      J.marcador(`🎵 ¡A bailar! Ronda ${i} de 5`);J.ya('b '+canciones[i%3]);await J.duerme(3500+Math.random()*4500);
+      await J.haz('s');J.cara('Sorpresa');J.ya('l '+TINTE.rojo);J.marcador('🗿 ¡Estatua!');await J.di('¡Estatua!');J.cara('Sorpresa');
+      for(let n=3;n;n--){J.marcador('🗿 No te muevas… '+n);await J.duerme(1000)}
+      J.ya('l '+TINTE.verde);J.ya(BIEN);J.cara('Feliz');await J.di(azar(['¡Muy bien! Parecías de piedra.','¡Qué estatua tan chistosa!','¡Nadie se movió! ¿O sí?']))}
+    await J.di(`¡Ganaste, ${amigo()}! Eres la mejor estatua del mundo.`);await festeja(J)}},
+  dientes:{e:'🪥',n:'Lávate los dientes',seg:30,f:async J=>{
+    await J.di('¡Hora de lavarnos los dientes! Toma tu cepillo. Son dos minutos y yo te acompaño.');
+    if(await J.elige([['si','🪥 ¡Listo!','#6fdc9a'],['no','Ahora no']])==='no')return;
+    const zonas=['los dientes de arriba, por fuera','los dientes de abajo, por fuera','los dientes de arriba, por dentro','los dientes de abajo, por dentro'],seg=JUEGOS.dientes.seg;
+    for(let z=0;z<4;z++){
+      J.ya('l '+TINTE[COLORES[z]]);const f=Date.now()+seg*1000;await J.di(`${z?'Ahora':'Empezamos con'} ${zonas[z]}.`);let k=0;
+      while(Date.now()<f){
+        const falta=Math.ceil((f-Date.now())/1000)+seg*(3-z);J.marcador(`🪥 Parte ${z+1} de 4 · Faltan ${falta/60|0}:${String(falta%60).padStart(2,'0')}`);
+        J.cara(BOCAS[k%2?1:2]);if(k%4===0)J.ya(pct(k%8?62:38,500));if(k%2===0)J.ya(`m ${[523,587,659,587][k/2%4]} 90 0 60 784 70`);k++;await J.duerme(500)}
+      if(z<3)J.ya(BIEN)}
+    J.ya(pct(50));await J.di('¡Terminamos! Enjuágate. ¡Tus dientes brillan como estrellas!');await festeja(J)}},
   colores:{e:'🎨',n:'Busca colores',f:async J=>{
     let p=0;await J.haz(pct(50));await J.di('Voy a pedirte colores. Busca algo de ese color y pégalo a la luz blanca de mi mano.');
     for(const c of[...COLORES].sort(()=>Math.random()-.5)){

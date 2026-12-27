@@ -30,7 +30,8 @@ function manda(b){
   fila=x.catch(()=>{});
   return x;
 }
-const linea=t=>manda([6,...new TextEncoder().encode(t+'\n')]);
+const linea=t=>{const c=/ c (\d{25})$/.exec(t);if(c)rostro(c[1]);return manda([6,...new TextEncoder().encode(t+'\n')])};
+const rostro=c=>{const r=$('#rostro');if(!r.children.length)r.append(...[...c].map(()=>el('i')));[...c].forEach((x,i)=>r.children[i].className=x>'0'?'x':'')};   // copia en pantalla la cara del robot
 const u32=n=>[n&255,n>>8&255,n>>16&255,n>>>24&255];
 // Manda una orden y espera a que Charlie avise que la terminó.
 function pide(orden,ms=15000){
