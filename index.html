@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Charlie: prueba de Bluetooth</title>
+<style>
+body{font:18px/1.5 system-ui,sans-serif;margin:0;padding:24px;max-width:480px;margin:auto;background:#fff;color:#1b1b1b}
+h1{font-size:26px}#r{padding:16px;border-radius:12px;background:#eee;font-weight:600}
+#r.si{background:#d3f3da}#r.no{background:#ffdcd6}
+button{font:inherit;font-weight:700;width:100%;min-height:60px;margin:20px 0;border:0;border-radius:12px;background:#ffcf00;color:#1b1b1b}
+button[hidden]{display:none}small{color:#555;word-break:break-word}
+</style></head><body>
+<h1>Prueba de Bluetooth</h1>
+<p id="r">Revisando…</p>
+<button id="b" hidden>Buscar aparatos cercanos</button>
+<p id="d"></p>
+<small id="n"></small>
+<script>
+const r=document.getElementById('r'),b=document.getElementById('b'),d=document.getElementById('d');
+document.getElementById('n').textContent='Navegador: '+navigator.userAgent;
+function pon(t,c){r.textContent=t;r.className=c}
+function revisa(){
+  if(!navigator.bluetooth){pon('Este navegador NO permite Bluetooth. Abre esta página en Bluefy o WebBLE.','no');return false}
+  pon('Este navegador sí permite Bluetooth. Falta probar la búsqueda: toca el botón.','si');b.hidden=false;return true}
+if(!revisa()){let n=0;const t=setInterval(()=>{if(revisa()||++n>10)clearInterval(t)},500)}
+b.onclick=async()=>{
+  d.textContent='Buscando… elige cualquier aparato o cancela.';
+  try{const x=await navigator.bluetooth.requestDevice({acceptAllDevices:true});
+    d.textContent='Funciona. Elegiste: '+(x.name||'aparato sin nombre')+'. No se conectó a nada.'}
+  catch(e){d.textContent='Resultado: '+e.name+': '+e.message}
+};
+</script></body></html>
