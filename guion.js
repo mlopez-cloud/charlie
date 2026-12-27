@@ -71,7 +71,7 @@ function limpia(){
   paraCinta();
   clearInterval(pulso);pulso=null;canal=null;S.pila='';$('#pila').textContent='';detenProg();
   for(const x of [...pend.values()])x.no(new Error('sin conexión'));
-  $('#con').hidden=false;$('#con').disabled=false;$('#alto').hidden=true;
+  $('#con').hidden=false;$('#con').disabled=false;$('#alto').hidden=true;$('#guia').hidden=false;
 }
 function perdido(){
   if(!canal)return;
@@ -114,7 +114,7 @@ $('#con').onclick=async()=>{
     pulso=setInterval(()=>Date.now()-S.t>4500?perdido():linea('P').catch(()=>{}),1000);
     await linea('P');await configura();await pide('v '+$('#vol').value);
     estado('Acomodando los brazos…');await topes();
-    ocupa(false);$('#con').hidden=true;$('#con').disabled=false;$('#alto').hidden=false;estado('Conectado');
+    ocupa(false);$('#guia').hidden=true;$('#con').hidden=true;$('#con').disabled=false;$('#alto').hidden=false;estado('Conectado');
     despierta();
     if(V.nombre)habla(`¡Hola, ${V.nombre}!`,()=>!corriendo);
     const f=[];
