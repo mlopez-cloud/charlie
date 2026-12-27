@@ -79,9 +79,9 @@ body.juega #aviso{position:fixed;left:14px;right:14px;top:calc(72px + env(safe-a
 .teclas{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.teclas button{min-height:84px;font-size:17px;border-radius:16px;touch-action:none}#pentagrama{min-height:44px;font-size:17px;text-align:center;overflow-wrap:anywhere}
 body.ocupado main,body.ocupado nav{pointer-events:none;opacity:.45}
 body.nino nav button:not([data-p=jugar]):not([data-p=juegos]){display:none}body.nino .adulto{display:none}
-#cinta{display:flex;gap:8px}#volante{min-width:52px!important;font-size:22px}#volante[aria-pressed=true]{background:var(--ama)!important}#p-juegos input[type=checkbox]{width:26px;height:26px;flex:none}
+#cinta{display:flex;gap:8px}#volante,#lanza{min-width:52px!important;padding:0 8px;font-size:20px}@media (max-width:360px){#cinta{gap:4px}#cinta button{min-width:0;padding:0 7px;font-size:14px}#volante,#lanza{min-width:44px!important}}#volante[aria-pressed=true]{background:var(--ama)!important}#p-juegos input[type=checkbox]{width:26px;height:26px;flex:none}
 #otravez{flex:none;width:48px;min-width:48px;padding:0;font-size:20px;margin-left:-6px}#jx .leo{outline:4px solid #1d5fd1;outline-offset:2px}
-#cinta button{min-width:112px;background:#33415f;color:#fff!important}#graba[aria-pressed=true]{background:var(--rojo)!important}
+#cinta button{min-width:92px;padding:0 10px;background:#33415f;color:#fff!important}#graba[aria-pressed=true]{background:var(--rojo)!important}
 @media (orientation:landscape) and (max-height:520px){body.juega{padding-bottom:0}body.juega nav{display:none}body.juega main{max-width:none;padding:8px calc(10px + env(safe-area-inset-right)) 8px calc(10px + env(safe-area-inset-left))}
 body.juega header{padding-top:4px;padding-bottom:4px}#p-jugar{min-height:0;grid-template-columns:200px 1fr 200px;grid-template-areas:"bi vel bd" "pal caras dia";padding:10px;gap:8px 14px}#p-jugar .hombro{min-height:52px}#jcaras{gap:5px}#jcaras button{min-width:0;padding:5px}#jcaras .mini{zoom:.78}#cinta button{min-width:0;padding:0 10px}}
 @media (max-width:360px){#jcaras{gap:4px}#jcaras button{min-width:0;padding:5px}#pila{display:none}nav button{font-size:10px}#p-jugar{min-height:0;gap:10px}}
@@ -96,7 +96,7 @@ body.juega header{padding-top:4px;padding-bottom:4px}#p-jugar{min-height:0;grid-
 
 <section id="p-jugar" aria-label="Control para jugar">
 <div id="jvel"><button aria-pressed="true" data-v="30">🐢 Lento</button><button aria-pressed="false" data-v="60">🐇 Rápido</button></div>
-<div id="jmedio"><div id="jcaras"></div><div id="cinta"><button id="graba" aria-pressed="false">● Grabar</button><button id="repite">▶ Repetir</button><button id="volante" aria-pressed="false" aria-label="Manejar inclinando el teléfono">📱</button></div></div>
+<div id="jmedio"><div id="jcaras"></div><div id="cinta"><button id="graba" aria-pressed="false">● Grabar</button><button id="repite">▶ Repetir</button><button id="volante" aria-pressed="false" aria-label="Manejar inclinando el teléfono">📱</button><button id="lanza" aria-label="Lanzar una bala">🎯2</button></div></div>
 <button class="hombro" id="bi" data-a="1">▲ Brazo izq.</button><button class="hombro" id="bd" data-a="-1">Brazo der. ▲</button>
 <div id="palanca" role="application" aria-label="Palanca para mover a Charlie"><div id="bola"></div></div>
 <div id="rombo"><button id="jbaila"><span>🎵</span>Bailar</button><button id="jsaluda"><span>👋</span>Saludar</button><button id="jluz"><span>💡</span>Luces</button><button id="jsuena"><span>📣</span>Sonido</button></div>
@@ -169,6 +169,9 @@ body.juega header{padding-top:4px;padding-bottom:4px}#p-jugar{min-height:0;grid-
 <label for="a-pan">Posición de la pantalla</label><select class="txt" id="a-pan"><option value="0">Normal</option><option value="1">Girada a la derecha</option><option value="2">De cabeza</option><option value="3">Girada a la izquierda</option></select>
 <label for="a-fre">Freno automático</label><select class="txt" id="a-fre"><option value="0">Apagado</option><option value="120">Se detiene a 12 cm</option><option value="200">Se detiene a 20 cm</option><option value="350">Se detiene a 35 cm</option></select>
 <p class="nota">Sus ojos están en la mano izquierda: funciona con ese brazo arriba. No ve la orilla de una mesa.</p>
+<h2>Lanzador del brazo derecho</h2>
+<div class="g g2"><label>Motor<select class="txt" id="a-lan"><option value="B">Conector B</option><option value="0">Apagado</option></select></label><label>Grados por bala<input class="txt" id="a-lgr" type="number" min="-1080" max="1080" step="15"></label></div>
+<p class="nota">Las balas son piezas pequeñas: no son para menores de 3 años. Nunca apuntes a la cara ni a mascotas. Charlie revisa si hay algo cerca, pero no siempre lo ve.</p>
 <h2>Modo niño</h2>
 <label class="fila"><input type="checkbox" id="a-nin"> Mostrar solo Jugar y Juegos</label>
 <p class="nota">Para salir, mantén presionado el nombre “Charlie” de arriba durante 3 segundos.</p>

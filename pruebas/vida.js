@@ -28,6 +28,11 @@ corre(async()=>{
     await pg.click('#jfin');await pg.evaluate(()=>{PERFIL.estrellas=0});await pg.click('[data-j=trucos]');await pg.waitForSelector('#jx .g button');ok('candados',await pg.locator('#jx .g button:disabled').count()===5);
   }
   if(!P||P==='extras'){
+    await R.tab('jugar');R.dist=300;let z=R.ord.length;await pg.click('#lanza');ok('no lanza si hay alguien cerca',await hasta(()=>dijo(/muy cerca/))&&!hay(/ g B /,z));await hasta(()=>pg.evaluate(()=>!lanzando));
+    R.dist=2000;for(let i=0;i<2;i++){z=R.ord.length;await pg.click('#lanza');ok('lanza bala '+(i+1),await hasta(()=>hay(/ g B 360 1000/,z))&&hay(/ p 0 1000/,z));await hasta(()=>pg.evaluate(()=>!lanzando));await pg.waitForTimeout(200)}
+    z=R.ord.length;await pg.click('#lanza');ok('pide balas',await hasta(()=>dijo(/Ponme dos/))&&!hay(/ g B /,z));await hasta(()=>pg.evaluate(()=>!lanzando));await R.foto('lanza');
+    z=R.ord.length;await pg.click('#lanza');await pg.waitForTimeout(150);await pg.click('#alto');await pg.waitForTimeout(1500);ok('Detener cancela el lanzamiento',!hay(/ g B /,z));
+    await R.tab('juegos');await pg.click('[data-j=blanco]');await pg.waitForSelector('#jx .ops');z=R.ord.length;await toca('Derecha');ok('apunta',await hasta(()=>hay(/ q 8 120/,z)));await toca('¡Lanza!');await toca('¡Sí, le dio!');ok('punto',await hasta(()=>dijo(/En el blanco/)));await toca('Terminar');ok('tiro al blanco termina',await hasta(()=>dijo(/1 punto/)));await hasta(()=>pg.isVisible('#menu'));
     await R.tab('juegos');await pg.click('[data-j=mensajes]');await pg.waitForSelector('[aria-label="Grabar Te quiero mucho"]');await pg.click('[aria-label="Grabar Te quiero mucho"]');ok('graba',await hasta(async()=>/Te escucho/.test(await pg.textContent('#dice'))));await pg.waitForTimeout(1200);await pg.click('[aria-label="Grabar Te quiero mucho"]');
     ok('guarda',await hasta(async()=>/Guardado/.test(await pg.textContent('#dice')))&&await hasta(()=>pg.isEnabled('#jx button:has-text("▶ Te quiero mucho")')),await pg.textContent('#dice'));await R.foto('mensajes');
     let o=R.ord.length;await toca('▶ Te quiero mucho');ok('mueve la boca con tu voz',await hasta(()=>R.ord.slice(o).filter(x=>/^0 c /.test(x)).length>=4),await pg.textContent('#dice'));await pg.click('#jfin');

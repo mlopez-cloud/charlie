@@ -153,6 +153,46 @@ $('#volante').onclick=async()=>{
   setTimeout(()=>{if(VOLANTE.on&&VOLANTE.b==null){ponVolante(false);aviso('Este teléfono no avisa cuando lo inclinas. Usa la palanca con el dedo.')}},1500);
 };
 
+/* ================= Lanzador del brazo derecho ================= */
+let balas=2,lanzando=false;
+const pintaBalas=()=>{$('#lanza').textContent=balas?'🎯'+balas:'🎯↻';$('#lanza').hidden=A.lan==='0'};
+// Antes de lanzar, Charlie levanta la mano que ve y revisa que no haya nadie enfrente. Regresa false si no lanzó.
+async function lanza(di,sigue=()=>true){
+  if(A.lan==='0'){await di('El lanzador está apagado en Ajustes.');return false}
+  if(lanzando)return false;lanzando=true;
+  try{
+    if(!balas){balas=2;pintaBalas();await di('Ya no tengo balas. Ponme dos y vuelve a tocar el botón.');return false}
+    await pide('p 100 1000');let cerca=2000;for(let i=0;i<5&&sigue();i++){await espera(130);if(S.dist>=0)cerca=Math.min(cerca,S.dist)}
+    if(!sigue())return false;
+    if(cerca<600){haz(ERROR);await di('¡Alto! Hay alguien o algo muy cerca. Hazte a un lado.');if(sigue())await pide('p 50 900');return false}
+    await pide('p 0 1000');if(!sigue())return false;
+    await pide('m 660 120 0 120 660 120 0 120 988 250');if(!sigue())return false;
+    await pide(`g ${A.lan} ${A.lgr} 1000`,20000);balas--;pintaBalas();return true;
+  }finally{lanzando=false}
+}
+$('#lanza').onclick=async()=>{
+  if(!pulso)return aviso('Primero toca Conectar.');
+  corta();const yo=turno,va=()=>yo===turno&&!!pulso;
+  try{if(await lanza(t=>habla(t,va),va)&&va()){haz('c '+CARAS.Guiño);await pide('p 50 900')}}catch(_){}
+};
+Object.assign(T,{lanza:{c:'mov',n:'Lanzar una bala',f:{},d:{}}});
+Object.assign(JUEGOS,{blanco:{e:'🎯',n:'Tiro al blanco',f:async J=>{
+  let p=0;await J.di('Pon un vaso de papel a un metro, y todos detrás de mí. Yo apunto y tú me dices cuándo.');
+  for(;;){
+    J.marcador(`Puntos: ${p} · Balas: ${balas}`);
+    const r=await J.elige([['i','◀ Izquierda'],['d','Derecha ▶'],['l',balas?'🎯 ¡Lanza!':'↻ Ya puse balas','#ffc800'],['f','Terminar']],0,false);
+    if(r==='f')break;
+    if(r!=='l'){await J.haz(giro(r==='i'?-8:8,120));continue}
+    if(!balas){balas=2;pintaBalas();await J.di('¡Listo para lanzar!');continue}
+    if(!await lanza(J.di,J.sigue)){J.vivo();continue}
+    J.vivo();J.marcador('¿Le dio?');const si=await J.elige([['s','¡Sí, le dio!','#6fdc9a'],['n','No le dio']]);
+    if(si==='s'){p++;await J.di('¡En el blanco!');await festeja(J)}else await J.di(azar(['¡Casi! Otra vez.','Muéveme un poquito y lo intento de nuevo.']));
+  }
+  await J.haz(pct(50));await J.di(p?`¡Hicimos ${p} ${p===1?'punto':'puntos'}! Buen equipo.`:'¡Buen intento! La próxima le damos.')}}});
+agregaCartas(['blanco']);
+for(const[k,i]of[['lan','#a-lan'],['lgr','#a-lgr']]){$(i).value=A[k];$(i).onchange=()=>{A[k]=k==='lgr'?(+$(i).value||360):$(i).value;$(i).value=A[k];guarda('ajustes',A);pintaBalas()}}
+pintaBalas();
+
 /* ================= Datos del niño ================= */
 $('#v-mes').append(...['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'].map((m,i)=>el('option',{value:i+1},m)));
 $('#v-dia').append(...Array.from({length:31},(_,i)=>el('option',{value:i+1},String(i+1))));

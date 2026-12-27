@@ -132,7 +132,7 @@ $('#alto').onclick=()=>{detenProg();haz('s')};
 $('#aviso').onclick=()=>aviso('');
 
 /* ---------- Ajustes ---------- */
-const A=Object.assign({der:'A',izq:'C',bra:'D',inv:false,gir:false,pan:'1',fre:'0'},lee('ajustes',{}));
+const A=Object.assign({der:'A',izq:'C',bra:'D',inv:false,gir:false,pan:'1',fre:'0',lan:'B',lgr:360},lee('ajustes',{}));
 async function configura(){const s=A.inv?-1:1;await pide(`k ${A.der} ${s} ${A.izq} ${-s} ${A.bra}`);await pide('r '+A.pan);await pide('e '+A.fre)}
 const topes=()=>pide('h',20000);               // Charlie busca hasta dónde llegan sus brazos
 for(const k of['der','izq','bra'])for(const p of'ABCDEF')$('#a-'+k).append(el('option',{value:p},'Conector '+p));
@@ -420,6 +420,7 @@ async function ejecuta(p){
     nota:v=>pide(`n ${NOTAS[v.x]} ${Math.round(v.seg*1000)}`),
     luz:v=>pide(luz(v.x)),
     ojos:v=>pide('o '+v.x),
+    lanza:async()=>{await lanza(t=>habla(t,()=>yo===turno),()=>yo===turno)},
     espera:v=>duerme(v.seg*1000),
     repite:async(v,b)=>{for(let i=0;i<v.n;i++){await corre(b.h);await duerme(10)}},
     siempre:async(v,b)=>{for(;;){await corre(b.h);await duerme(50)}},
