@@ -1,31 +1,53 @@
 <!DOCTYPE html>
 <html lang="es"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Charlie: prueba de Bluetooth</title>
+<title>Charlie: prueba</title>
 <style>
-body{font:18px/1.5 system-ui,sans-serif;margin:0;padding:24px;max-width:480px;margin:auto;background:#fff;color:#1b1b1b}
+body{font:18px/1.5 system-ui,sans-serif;margin:auto;padding:24px;max-width:480px;background:#fff;color:#1b1b1b}
 h1{font-size:26px}#r{padding:16px;border-radius:12px;background:#eee;font-weight:600}
 #r.si{background:#d3f3da}#r.no{background:#ffdcd6}
-button{font:inherit;font-weight:700;width:100%;min-height:60px;margin:20px 0;border:0;border-radius:12px;background:#ffcf00;color:#1b1b1b}
-button[hidden]{display:none}small{color:#555;word-break:break-word}
+button{font:inherit;font-weight:700;width:100%;min-height:64px;margin:8px 0;border:0;border-radius:12px;background:#ffcf00;color:#1b1b1b}
+button:disabled{background:#e4e4e4;color:#777}
 </style></head><body>
-<h1>Prueba de Bluetooth</h1>
-<p id="r">Revisando…</p>
-<button id="b" hidden>Buscar aparatos cercanos</button>
-<p id="d"></p>
-<small id="n"></small>
+<h1>Prueba de Charlie</h1>
+<p id="r">Prende a Charlie y toca Conectar.</p>
+<button id="con">Conectar</button>
+<button class="o" data-c="F" disabled>Carita feliz</button>
+<button class="o" data-c="C" disabled>Corazón</button>
 <script>
-const r=document.getElementById('r'),b=document.getElementById('b'),d=document.getElementById('d');
-document.getElementById('n').textContent='Navegador: '+navigator.userAgent;
-function pon(t,c){r.textContent=t;r.className=c}
-function revisa(){
-  if(!navigator.bluetooth){pon('Este navegador NO permite Bluetooth. Abre esta página en Bluefy o WebBLE.','no');return false}
-  pon('Este navegador sí permite Bluetooth. Falta probar la búsqueda: toca el botón.','si');b.hidden=false;return true}
-if(!revisa()){let n=0;const t=setInterval(()=>{if(revisa()||++n>10)clearInterval(t)},500)}
-b.onclick=async()=>{
-  d.textContent='Buscando… elige cualquier aparato o cancela.';
-  try{const x=await navigator.bluetooth.requestDevice({acceptAllDevices:true});
-    d.textContent='Funciona. Elegiste: '+(x.name||'aparato sin nombre')+'. No se conectó a nada.'}
-  catch(e){d.textContent='Resultado: '+e.name+': '+e.message}
+const PROGRAMA='nAEAAF9fbWFpbl9fAE0GAB8aAhJwcnVlYmEucHkADxZJbnZlbnRvckh1YgAacHlicmlja3MuaHVicwAISWNvbgAIU2lkZQAmcHlicmlja3MucGFyYW1ldGVycwAKc3RkaW4ACHVzeXMADmRpc3BsYXkAFm9yaWVudGF0aW9uAApSSUdIVAAOc3BlYWtlcgAMdm9sdW1lAApsaXN0bwAMYnVmZmVyAIF7CGljb24ACkhBUFBZAAhiZWVwAApIRUFSVAAEb2sABmh1YgCBdwJjAIEJBgFGAAYBQwCMaCAkASAsMkwmLSonICsnLTEnLVEigBACKgEbAxwCFgJZgBAEEAUqAhsGHAQWBBwFFgVZgBAHKgEbCBwHFgdZEQI0ABYWERYTCRQKEQUTCzYBWREWEwwUDag2AVkRFxAONAFZEQcTDxQQgTYBFhgRGCMA2UReERYTCRQREQQTEjYBWREWEwwUEyKGECKBSDYCWUJnERgjAdlEXhEWEwkUEREEExQ2AVkRFhMMFBMihAsigUg2AllCQkJPERcQFREZERiAVTQBNAJZQpd/UWM=';
+const SERV='c5f50001-8280-46da-89f4-6d8051e4aeef',CANAL='c5f50002-8280-46da-89f4-6d8051e4aeef';
+const $=s=>document.querySelector(s),r=$('#r'),con=$('#con'),dec=new TextDecoder();
+let canal=null,texto='';
+const espera=ms=>new Promise(f=>setTimeout(f,ms));
+function pon(t,c=''){r.textContent=t;r.className=c}
+function botones(si){document.querySelectorAll('.o').forEach(b=>b.disabled=!si)}
+const manda=b=>{const u=new Uint8Array(b);return canal.writeValueWithResponse?canal.writeValueWithResponse(u):canal.writeValue(u)};
+const u32=n=>[n&255,n>>8&255,n>>16&255,n>>>24&255];
+async function hasta(t,ms){for(let i=0;i<ms/50;i++){if(texto.includes(t))return;await espera(50)}throw new Error('Charlie no respondió')}
+function llega(e){const v=e.target.value,b=new Uint8Array(v.buffer,v.byteOffset,v.byteLength);if(b[0]===1)texto+=dec.decode(b.slice(1))}
+function perdido(){canal=null;botones(false);con.disabled=false;pon('Se perdió la conexión. Toca Conectar.','no')}
+con.onclick=async()=>{
+  if(!navigator.bluetooth)return pon('Abre esta página en Bluefy.','no');
+  con.disabled=true;let d;
+  try{d=await navigator.bluetooth.requestDevice({filters:[{services:[SERV]}]})}
+  catch(e){con.disabled=false;return pon('No elegiste a Charlie. Toca Conectar para intentar otra vez.')}
+  try{
+    pon('Conectando…');d.addEventListener('gattserverdisconnected',perdido);
+    canal=await(await(await d.gatt.connect()).getPrimaryService(SERV)).getCharacteristic(CANAL);
+    canal.addEventListener('characteristicvaluechanged',llega);await canal.startNotifications();
+    const p=Uint8Array.from(atob(PROGRAMA),c=>c.charCodeAt(0));
+    await manda([0]);await espera(500);texto='';
+    await manda([3,...u32(0)]);
+    for(let i=0;i<p.length;i+=100){pon('Preparando a Charlie… '+Math.round(100*i/p.length)+'%');await manda([4,...u32(i),...p.slice(i,i+100)])}
+    await manda([3,...u32(p.length)]);await manda([1,0]);
+    await hasta('listo',5000);pon('Charlie está conectado.','si');botones(true)
+  }catch(e){const m=e&&e.message||String(e);try{d.gatt.disconnect()}catch(_){}
+    canal=null;botones(false);con.disabled=false;pon('No se pudo conectar: '+m,'no')}
 };
+document.querySelectorAll('.o').forEach(b=>b.onclick=async()=>{
+  botones(false);texto='';
+  try{await manda([6,b.dataset.c.charCodeAt(0)]);await hasta('ok '+b.dataset.c,3000);pon('¡Charlie respondió!','si')}
+  catch(e){pon('No respondió: '+(e&&e.message||e),'no')}
+  botones(!!canal)});
 </script></body></html>
