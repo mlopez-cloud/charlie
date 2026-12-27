@@ -17,6 +17,13 @@ corre(async()=>{
     await pg.click('[data-j=estatuas]');ok('estatua',await hasta(()=>dijo(/^¡Estatua!/),25000));await pg.waitForTimeout(700);const a=await pg.evaluate(()=>JSON.stringify(S.motores));await pg.waitForTimeout(1200);const b=await pg.evaluate(()=>JSON.stringify(S.motores));const x=JSON.parse(a),y=JSON.parse(b);ok('queda inmóvil',Object.keys(x).every(k=>Math.abs(x[k]-y[k])<6),a+' '+b);await pg.click('#jfin');await pg.waitForTimeout(2500);
     t=Date.now();await pg.click('[data-j=hola]');ok('conóceme',await hasta(()=>pg.isVisible('#jx .ops'),60000),seg());await pg.click('#jx .ops button');ok('conóceme termina',await hasta(()=>dijo(/Elige un juego/),15000));
   }
+  if(process.argv[2]==='explora'){
+    await pg.evaluate(()=>{const f=mapaNuevo;mapaNuevo=()=>window.__m=f()});await pg.click('[data-j=explora]');await pg.click('#jx button:has-text("¡Explora!")',{timeout:20000});
+    const fin=await hasta(()=>dijo(/Terminé|No encuentro/),(+process.env.SEG||65)*1000);await R.foto('mapa-real');
+    console.log('terminó solo',fin,JSON.stringify(await pg.evaluate(()=>({x:__m.x|0,y:__m.y|0,h:Math.round(__m.h*57.3),ruta:(__m.ruta.length*.06).toFixed(1),caja:__m.caja()}))),'\n'+R.dicho.join(' / '));
+    if(await pg.isVisible('#jfin'))await pg.click('#jfin');await pg.waitForTimeout(2500);
+    require('fs').writeFileSync(require('path').join(process.env.FOTOS||__dirname,'lecturas.txt'),R.robot.join('\n'));ok('exploró',R.hay(/ w 240/));
+  }
   if(process.argv[2]==='sigue'){
     await pg.click('[data-j=sigue]');await hasta(()=>dijo(/sigo/),15000);const l=[];
     for(let i=0;i<14;i++){await pg.waitForTimeout(500);l.push(await pg.evaluate(()=>S.dist+':'+S.motores.A))}

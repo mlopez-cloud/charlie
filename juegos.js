@@ -57,7 +57,7 @@ async function juega(k){
     // Muestra botones y espera a que toquen uno. Con ms, regresa null si se acaba el tiempo.
     elige:async(ops,ms=0)=>{
       let r;const c=el('div',{class:'g g2 ops'},...ops.map(([v,t,col])=>el('button',{style:col?`background:${col}`:false,onclick:()=>r=v},t)));
-      caja.append(c);const f=Date.now()+ms;
+      caja.append(c);c.scrollIntoView({block:'center',behavior:'smooth'});const f=Date.now()+ms;
       try{while(r===undefined){vivo();if(ms&&Date.now()>f)return null;await espera(30)}return r}finally{c.remove()}
     },
     marcador:t=>{let m=caja.querySelector('.marca');if(!m)caja.prepend(m=el('p',{class:'marca'}));m.textContent=t}};
@@ -113,6 +113,7 @@ const JUEGOS={
     J.cara('Sorpresa');await J.di('Y para terminar… ¡el gran giro doble!');J.ya('m 262 150 294 150 330 150 349 150 392 150 440 150 494 150 523 300');J.ya('o 100 0 100 0');
     await J.haz(giro(720,320),35000);J.cara('Corazón');J.ya(FIESTA);await J.haz(pct(100,1000));await J.haz(pct(50));
     J.ya('o 0 0 0 0');await J.di('¡Gracias, gracias! ¡Un aplauso para mí!')}},
+  explora:{e:'🗺️',n:'Charlie explora',f:explora},
   mascota:{e:'🐣',n:'Cuídame',f:mascota},
   cuento:{e:'📖',n:'Aventura espacial',f:cuento},
   sigue:{e:'🐾',n:'Sígueme',f:async J=>{
@@ -270,6 +271,123 @@ async function cuento(J){
     if(cuenta){for(const n of['3','2','1']){J.ya('t '+n);J.ya('n 440 150');await J.di(n,false);await J.duerme(350)}J.cara('Estrella');J.ya('m 200 100 300 100 400 100 600 100 800 100 1100 400');await J.haz(giro(360,300),20000)}
   }
   J.ya('l '+TINTE.amarillo);await J.di('Y colorín colorado, esta aventura se ha acabado. ¿Me cuentas tú otra?');
+}
+
+/* ---------- Explorar y hacer un mapa ---------- */
+// Medidas en milímetros. Rumbo 0 = hacia donde miraba al empezar; positivo = a la derecha.
+const CELDA=100,LADO=121,MM_GRADO=.342,OJO_ADELANTE=60,OJO_IZQ=90,ALCANCE=1500;
+function mapaNuevo(){
+  const m={g:new Float32Array(LADO*LADO),v:new Uint16Array(LADO*LADO),x:0,y:0,h:0,ruta:[[0,0]],prev:null};
+  const c=(x,y)=>{const i=Math.round(x/CELDA)+60,j=Math.round(y/CELDA)+60;return i<0||j<0||i>=LADO||j>=LADO?-1:j*LADO+i};
+  m.val=(x,y)=>{const k=c(x,y);return k<0?9:m.g[k]};m.veces=(x,y)=>{const k=c(x,y);return k<0?9:m.v[k]};
+  const suma=(k,n)=>{if(k>=0)m.g[k]=Math.max(-4,Math.min(6,m.g[k]+n))};
+  // Cada lectura del robot: primero cuánto se movió, luego qué ve.
+  m.lee=()=>{
+    const s=A.inv?-1:1,a=S.motores[A.der],b=S.motores[A.izq];if(a==null||b==null)return 0;
+    if(!m.prev)m.prev={a,b,r:S.rumbo-0,r0:S.rumbo};
+    const d=s*((a-m.prev.a)-(b-m.prev.b))/2*MM_GRADO,h0=m.h;m.h=-(S.rumbo-m.prev.r0)*Math.PI/180;m.prev.a=a;m.prev.b=b;
+    const hm=(h0+m.h)/2;m.x+=d*Math.sin(hm);m.y+=d*Math.cos(hm);
+    const u=m.ruta[m.ruta.length-1];if(Math.hypot(u[0]-m.x,u[1]-m.y)>60){m.ruta.push([m.x,m.y]);const k=c(m.x,m.y);if(k>=0)m.v[k]++}
+    const sn=Math.sin(m.h),cs=Math.cos(m.h),ox=m.x+OJO_ADELANTE*sn-OJO_IZQ*cs,oy=m.y+OJO_ADELANTE*cs+OJO_IZQ*sn,D=S.dist<0?0:S.dist;
+    // "No veo nada" también pasa cuando la pared está de lado: cuenta poco.
+    const lejos=D>=ALCANCE;for(let r=0;r<(lejos?900:D-CELDA);r+=CELDA)suma(c(ox+r*sn,oy+r*cs),lejos?-.12:-.4);
+    if(D>40&&D<ALCANCE)suma(c(ox+D*sn,oy+D*cs),1.4);
+    const k=c(m.x,m.y);if(k>=0)m.g[k]=-4;
+    return d;
+  };
+  // Chocó con algo que sus ojos no vieron: lo apunta enfrente.
+  m.choque=()=>{const sn=Math.sin(m.h),cs=Math.cos(m.h);for(const l of[-100,0,100]){const k=c(m.x+170*sn+l*cs,m.y+170*cs-l*sn);if(k>=0)m.g[k]=6}};
+  // ¿Hay algo en su camino, contando lo ancho de Charlie?
+  m.tapado=(r,sn,cs)=>[-190,-100,0,100,190].some(l=>m.val(m.x+r*sn+l*cs,m.y+r*cs-l*sn)>.8);
+  // Qué tan lejos puede ir hacia un rumbo y cuánto hay de nuevo por ahí.
+  m.mira=h=>{
+    const sn=Math.sin(h),cs=Math.cos(h);let largo=0,nuevo=0,visto=0;
+    for(let r=CELDA*1.5;r<=1300;r+=CELDA){
+      const x=m.x+r*sn,y=m.y+r*cs;
+      if(m.tapado(r,sn,cs))break;
+      largo=r;if(m.val(x,y)===0)nuevo++;visto+=Math.min(3,m.veces(x,y));
+    }
+    return{h,largo,nuevo,nota:Math.min(largo,900)/150+nuevo*1.3-visto*.7};
+  };
+  m.caja=()=>{let a=60,b=60,c=60,d=60,p=0;for(let k=0;k<m.g.length;k++)if(m.g[k]>.8||m.g[k]<-.3){const i=k%LADO,j=k/LADO|0;a=Math.min(a,i);b=Math.max(b,i);c=Math.min(c,j);d=Math.max(d,j);if(m.g[k]>.8)p++}return{a,b,c,d,p}};
+  m.dibuja=lienzo=>{
+    const q=lienzo.getContext('2d'),W=lienzo.width,b=m.caja(),n=Math.max(b.b-b.a,b.d-b.c,14)+4,t=W/n,ci=(b.a+b.b)/2,cj=(b.c+b.d)/2,X=i=>W/2+(i-ci)*t,Y=j=>W/2-(j-cj)*t;
+    q.fillStyle='#14213d';q.fillRect(0,0,W,W);
+    for(let k=0;k<m.g.length;k++){const g=m.g[k];if(g>.8||g<-.3){q.fillStyle=g>.8?'#ff8f5a':'#dfe9f7';q.fillRect(X(k%LADO)-t/2,Y(k/LADO|0)-t/2,t+.6,t+.6)}}
+    q.strokeStyle='#1d5fd1';q.lineWidth=Math.max(3,t*.22);q.lineJoin='round';q.beginPath();m.ruta.forEach(([x,y],i)=>q[i?'lineTo':'moveTo'](X(x/CELDA+60),Y(y/CELDA+60)));q.stroke();
+    q.save();q.translate(X(m.x/CELDA+60),Y(m.y/CELDA+60));q.rotate(m.h);const z=Math.max(14,t*1.1);q.fillStyle='#ffc21a';q.strokeStyle='#14213d';q.lineWidth=4;q.beginPath();q.moveTo(0,-z);q.lineTo(z*.75,z*.7);q.lineTo(-z*.75,z*.7);q.closePath();q.stroke();q.fill();q.restore();
+  };
+  return m;
+}
+async function explora(J){
+  const lienzo=el('canvas',{class:'mapa',width:700,height:700,role:'img','aria-label':'Mapa que va dibujando Charlie'});
+  await J.di('Ponme en el piso, lejos de escaleras. Voy a explorar solito y a dibujar un mapa.');
+  if(await J.elige([['si','🗺️ ¡Explora!','#6fdc9a'],['no','Ahora no']])==='no')return;
+  J.caja.append(lienzo,el('p',{class:'nota'},'Azul: por donde pasó. Naranja: lo que encontró. Es un mapa aproximado.'));
+  const m=mapaNuevo(),ini=Date.now();let t=0;
+  const lee1=()=>{if(S.t===t)return 0;t=S.t;const d=m.lee();m.dibuja(lienzo);return d};
+  const lado=()=>Math.abs(S.motores[A.der]+S.motores[A.izq])/2;        // cuánto han girado las ruedas para dar vuelta
+  // Gira midiendo. Regresa false si las ruedas giran pero Charlie no: está atorado.
+  const giraMide=async g=>{
+    let fin=false,falla=null,w=lado(),r=S.rumbo,bien=true;J.vivo();pide(giro(g,Math.abs(g)>300?110:150),35000).then(()=>fin=true,e=>{fin=true;falla=e});
+    while(!fin){
+      lee1();if(Math.abs(S.rumbo-r)>7){w=lado();r=S.rumbo}
+      else if(Math.abs(lado()-w)>130){bien=false;await J.haz('w 0 0 0');break}
+      await J.duerme(30);
+    }
+    await J.duerme(230);lee1();if(falla&&bien)throw falla;return bien;
+  };
+  const hacia=h=>{let g=(h-m.h)*180/Math.PI;return((g+180)%360+360)%360-180};
+  const gira=async h=>{const g=hacia(h);return Math.abs(g)<=4||giraMide(g)};
+  const anda=async(mm,v)=>{
+    let hecho=0,quieto=Date.now();const rumbo=m.h,ult=[];
+    while(Math.abs(hecho)<mm){
+      if(v>0&&(S.dist>=0&&S.dist<280||m.tapado(220,Math.sin(m.h),Math.cos(m.h))))break;
+      const e=Math.max(-90,Math.min(90,-hacia(rumbo)*7));                // si se desvía, una pierna empuja más
+      J.ya(`w ${Math.round(v+e)} ${Math.round(v-e)} 450`);await J.duerme(90);const antes=t,d=lee1();hecho+=d;
+      if(Math.abs(d)>4)quieto=Date.now();
+      let atorado=Date.now()-quieto>1600;                     // las ruedas no avanzan: algo estorba
+      // Las ruedas giran pero lo de enfrente no se acerca: está patinando. Eso no cuenta como camino.
+      if(t!==antes){
+        ult.push([S.dist,hecho,m.x,m.y]);if(ult.length>12)ult.shift();
+        const medio=l=>l.map(x=>x[0]).sort((a,b)=>a-b)[l.length>>1];
+        if(ult.length===12&&ult.every(x=>x[0]<1300)&&Math.abs(ult[11][1]-ult[0][1])>120&&Math.sign(v)*(medio(ult.slice(0,5))-medio(ult.slice(7)))<.2*Math.abs(ult[9][1]-ult[2][1])){[,,m.x,m.y]=ult[0];atorado=true}
+      }
+      if(atorado&&v<0){await J.haz('w 0 0 0');return 0}
+      if(atorado){await J.haz('w 0 0 0');m.choque();J.ya(ERROR);J.cara('Sorpresa');if(v>0)await anda(130,-160);return 0}
+    }
+    await J.haz('w 0 0 0');await J.duerme(230);hecho+=lee1();return Math.abs(hecho);
+  };
+  // Intenta soltarse solo; si no puede, pide ayuda.
+  let seguidos=0;                                              // atorones sin haber podido avanzar
+  const zafa=async()=>{
+    J.marcador('😮 ¡Me atoré!');J.cara('Sorpresa');J.ya(ERROR);m.choque();
+    if(++seguidos<3)for(const[d,g]of[[-160,50],[-160,-50],[160,60]]){await anda(110,d);if(await giraMide(g))return}
+    J.cara('Triste');J.marcador('🆘 Estoy atorado');await J.di(`¡${amigo()}, me atoré! ¿Me mueves tantito?`);
+    await J.elige([['si','✋ Ya te moví','#6fdc9a']]);J.cara('Feliz');await J.di('¡Gracias! Sigo explorando.');seguidos=0;lee1();
+  };
+  const vuelta=async()=>{if(!await giraMide(360))await zafa()};
+  try{
+    await J.haz('e 200');await ojosAlFrente(J);await J.duerme(300);J.marcador('Mirando alrededor…');J.cara('Sorpresa');await vuelta();
+    let sinNuevo=0,atorado=0;
+    for(let paso=1;Date.now()-ini<360000;paso++){
+      const op=Array.from({length:24},(_,k)=>m.mira(k*Math.PI/12)).filter(o=>o.largo>=450).sort((a,b)=>b.nota-a.nota),o=op[0];
+      if(!o){
+        if(++atorado>3){J.cara('Triste');await J.di('No encuentro por dónde pasar. ¿Me ayudas a moverme?');break}
+        J.marcador('Buscando salida…');await anda(120,-160);await vuelta();continue;
+      }
+      atorado=0;sinNuevo=op.some(x=>x.nuevo>1)?0:sinNuevo+1;if(sinNuevo>=4&&paso>8)break;
+      J.marcador('🗺️ Explorando… '+(m.ruta.length*.06).toFixed(1)+' metros');J.cara(azar(['Feliz','Sorpresa','Guiño']));
+      if(!await gira(o.h)){await zafa();continue}
+      const libre=await anda(Math.min(o.largo-250,700),240);if(libre>200)seguidos=0;
+      if(S.dist<300){J.ya('m 660 90 520 120');if(paso%3===0)await J.di(azar(['¡Uy, algo hay aquí!','Por aquí no paso.','¡Encontré algo!']))}
+      else if(paso%5===0)await J.di(azar(['¿Qué habrá por allá?','Explorando, explorando…','¡Me gusta esta habitación!']));
+      if(paso%3===0||libre<120)await vuelta();
+    }
+    J.ya('o 0 0 0 0');const b=m.caja(),me=x=>(x*CELDA/1000).toFixed(1);J.marcador(`🗺️ Mapa listo: ${me(b.b-b.a)} por ${me(b.d-b.c)} metros`);
+    await J.di(`¡Terminé! Conocí un espacio como de ${me(b.b-b.a)} por ${me(b.d-b.c)} metros.`);await festeja(J);
+    await J.elige([['ok','¡Qué buen mapa!','#6fdc9a']]);
+  }finally{if(pulso)haz('e '+A.fre)}
 }
 
 /* ---------- Mascota ---------- */

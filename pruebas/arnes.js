@@ -1,8 +1,8 @@
 // Abre index.html en Edge con tamaño de iPhone y le pone un Charlie simulado, o el real por Bluetooth (REAL=1).
 // Necesita: npm i playwright-core; y para REAL=1, PYTHON=ruta a un Python con pybricksdev.
 const {chromium}=require('playwright-core'),cp=require('child_process'),path=require('path');
-exports.abre=async({guardado={},hash='',mudo=false,vista={width:390,height:780}}={})=>{
-  const real=!!process.env.REAL,R={real,dist:2000,color:'nada',sac:0,btn:'-',derecho:100,ord:[],dicho:[],errs:[],mal:0,rapido:!real};
+exports.abre=async({fisica=null,guardado={},hash='',mudo=false,vista={width:390,height:780}}={})=>{
+  const real=!!process.env.REAL,R={real,fisica,dist:2000,color:'nada',sac:0,btn:'-',derecho:100,ord:[],dicho:[],errs:[],mal:0,rapido:!real};
   const nav=await chromium.launch({channel:'msedge'}),pg=R.pg=await nav.newPage({viewport:vista,hasTouch:true});pg.setDefaultTimeout(6000);
   pg.on('crash',()=>console.log('PAGINA CAIDA tras',R.ord.length,'ordenes; ultima frase:',R.dicho[R.dicho.length-1]));pg.on('pageerror',e=>R.errs.push(e.message));pg.on('console',m=>m.type()==='error'&&R.errs.push(m.text()));
   const avisa=b=>pg.evaluate(b=>{window.__ev&&window.__ev(b)},b).catch(()=>{});let manda,suelta=()=>{},reloj;
@@ -18,9 +18,9 @@ exports.abre=async({guardado={},hash='',mudo=false,vista={width:390,height:780}}
   }else manda=async b=>{
     if(b==='con')return;
     if(b[0]===4){R.cargas=(R.cargas||0)+1;R.version=null}
-    if(b[0]===1){setTimeout(()=>di(R.listo||'listo ABCD 1 1 '+(R.version||await_v)),40);clearInterval(reloj);reloj=setInterval(()=>{di(`T ${R.dist} ${R.color} 10 0 0 ${R.derecho} 7900 A1,B2,C3,D4 ${R.sac} ${R.btn} 0`);R.sac=0;R.btn='-'},60)}
+    if(b[0]===1){setTimeout(()=>di(R.listo||'listo ABCD 1 1 '+(R.version||await_v)),40);clearInterval(reloj);reloj=setInterval(()=>{{const f=R.fisica&&R.fisica.lee();di(`T ${f?f.dist:R.dist} ${R.color} 10 0 0 ${R.derecho} 7900 ${f?f.mot:'A1,B2,C3,D4'} ${R.sac} ${R.btn} ${f?f.rumbo:0}`)};R.sac=0;R.btn='-'},R.fisica?200:60)}
     if(b[0]===6)for(const l of Buffer.from(b.slice(1)).toString().trim().split('\n')){
-      R.ord.push(l);const[n,o,...d]=l.split(' ');if(!o||n==='0')continue;
+      R.ord.push(l);const[n,o,...d]=l.split(' ');if(R.fisica&&o&&R.fisica.orden(o,d,()=>di('f '+n)))continue;if(!o||n==='0')continue;
       const ms={w:+d[2],n:+d[1],g:60,p:60,q:60,b:200,h:60,t:100,m:d.filter((_,i)=>i%2).reduce((a,x)=>a+ +x,0)}[o]??5;setTimeout(()=>di('f '+n),R.rapido?Math.min(ms,120):ms)}
   };
   await pg.exposeFunction('__manda',manda);await pg.exposeFunction('__dicho',t=>{if(t.trim())R.dicho.push(t)});
