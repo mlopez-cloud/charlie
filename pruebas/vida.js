@@ -29,7 +29,7 @@ corre(async()=>{
   }
   if(!P||P==='extras'){
     await R.tab('jugar');R.dist=300;let z=R.ord.length;await pg.click('#lanza');ok('no lanza si hay alguien cerca',await hasta(()=>dijo(/muy cerca/))&&!hay(/ g B /,z));await hasta(()=>pg.evaluate(()=>!lanzando));
-    R.dist=2000;for(let i=0;i<2;i++){z=R.ord.length;await pg.click('#lanza');ok('lanza bala '+(i+1),await hasta(()=>hay(/ g B 360 1000/,z))&&hay(/ p 0 1000/,z));await hasta(()=>pg.evaluate(()=>!lanzando));await pg.waitForTimeout(200)}
+    R.dist=2000;for(let i=0;i<2;i++){z=R.ord.length;await pg.click('#lanza');ok('lanza bala '+(i+1),await hasta(()=>hay(i?/ g B -70 700/:/ g B 70 700/,z))&&hay(/ p 0 1000/,z));await hasta(()=>pg.evaluate(()=>!lanzando));await pg.waitForTimeout(200)}
     z=R.ord.length;await pg.click('#lanza');ok('pide balas',await hasta(()=>dijo(/Ponme dos/))&&!hay(/ g B /,z));await hasta(()=>pg.evaluate(()=>!lanzando));await R.foto('lanza');
     z=R.ord.length;await pg.click('#lanza');await pg.waitForTimeout(150);await pg.click('#alto');await pg.waitForTimeout(1500);ok('Detener cancela el lanzamiento',!hay(/ g B /,z));
     await R.tab('juegos');await pg.click('[data-j=blanco]');await pg.waitForSelector('#jx .ops');z=R.ord.length;await toca('Derecha');ok('apunta',await hasta(()=>hay(/ q 8 120/,z)));await toca('¡Lanza!');await toca('¡Sí, le dio!');ok('punto',await hasta(()=>dijo(/En el blanco/)));await toca('Terminar');ok('tiro al blanco termina',await hasta(()=>dijo(/1 punto/)));await hasta(()=>pg.isVisible('#menu'));

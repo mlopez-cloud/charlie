@@ -31,6 +31,11 @@ corre(async()=>{
     const cuenta={};for(const l of R.robot)if(l.startsWith('T ')){const c=l.split(' '),k=c.slice(2,3)+' h'+Math.round(c[3]/20)*20+' s'+Math.round(c[4]/20)*20+' v'+Math.round(c[5]/20)*20;cuenta[k]=(cuenta[k]||0)+1}
     console.log('colores vistos',JSON.stringify(cuenta));console.log('dijo',R.dicho.join(' / '));console.log('solo',R.ord.slice(n0).filter(o=>/ [pm] /.test(o)).length,'movimientos y sonidos');
   }
+  if(process.argv[2]==='lanza'){
+    await R.tab('jugar');
+    for(let i=0;i<2;i++){const n=R.robot.length;await pg.click('#lanza');await pg.waitForTimeout(300);await hasta(()=>pg.evaluate(()=>!lanzando),20000);await pg.waitForTimeout(1500);
+      console.log('bala',i+1,'| quedan',await pg.evaluate(()=>balas),'| motor B',[...new Set(R.robot.slice(n).filter(l=>l.startsWith('T ')).map(l=>l.match(/B(-?\d+)/)[1]))].join(' '),'|',R.dicho.slice(-1)[0])}
+  }
   if(process.argv[2]==='sigue'){
     await pg.click('[data-j=sigue]');await hasta(()=>dijo(/sigo/),15000);const l=[];
     for(let i=0;i<14;i++){await pg.waitForTimeout(500);l.push(await pg.evaluate(()=>S.dist+':'+S.motores.A))}

@@ -132,7 +132,7 @@ $('#alto').onclick=()=>{detenProg();haz('s')};
 $('#aviso').onclick=()=>aviso('');
 
 /* ---------- Ajustes ---------- */
-const A=Object.assign({der:'A',izq:'C',bra:'D',inv:false,gir:false,pan:'1',fre:'0',lan:'B',lgr:360},lee('ajustes',{}));
+const A=Object.assign({der:'A',izq:'C',bra:'D',inv:false,gir:false,pan:'1',fre:'0',lan:'B'},lee('ajustes',{}));
 async function configura(){const s=A.inv?-1:1;await pide(`k ${A.der} ${s} ${A.izq} ${-s} ${A.bra}`);await pide('r '+A.pan);await pide('e '+A.fre)}
 const topes=()=>pide('h',20000);               // Charlie busca hasta dónde llegan sus brazos
 for(const k of['der','izq','bra'])for(const p of'ABCDEF')$('#a-'+k).append(el('option',{value:p},'Conector '+p));

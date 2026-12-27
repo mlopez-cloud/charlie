@@ -156,6 +156,13 @@ $('#volante').onclick=async()=>{
 /* ================= Lanzador del brazo derecho ================= */
 let balas=2,lanzando=false;
 const pintaBalas=()=>{$('#lanza').textContent=balas?'🎯'+balas:'🎯↻';$('#lanza').hidden=A.lan==='0'};
+// El motor va y viene entre dos topes (124° y 236°, con el centro en 180°). Cada tope suelta una bala.
+async function gatillo(lado){
+  const donde=()=>{const a=((S.motores[A.lan]??180)%360+360)%360;return a>90&&a<270?a:180};
+  pide(`g ${A.lan} ${Math.round(180+lado*70-donde())} 700`).catch(()=>{});
+  await espera(650);                                   // ya topó: regresa al centro en vez de seguir empujando
+  const g=Math.round(180-donde());await pide(`g ${A.lan} ${g||1} 400`);
+}
 // Antes de lanzar, Charlie levanta la mano que ve y revisa que no haya nadie enfrente. Regresa false si no lanzó.
 async function lanza(di,sigue=()=>true){
   if(A.lan==='0'){await di('El lanzador está apagado en Ajustes.');return false}
@@ -167,7 +174,7 @@ async function lanza(di,sigue=()=>true){
     if(cerca<600){haz(ERROR);await di('¡Alto! Hay alguien o algo muy cerca. Hazte a un lado.');if(sigue())await pide('p 50 900');return false}
     await pide('p 0 1000');if(!sigue())return false;
     await pide('m 660 120 0 120 660 120 0 120 988 250');if(!sigue())return false;
-    await pide(`g ${A.lan} ${A.lgr} 1000`,20000);balas--;pintaBalas();return true;
+    const lado=balas===2?1:-1;balas--;pintaBalas();await gatillo(lado);return true;
   }finally{lanzando=false}
 }
 $('#lanza').onclick=async()=>{
@@ -190,7 +197,7 @@ Object.assign(JUEGOS,{blanco:{e:'🎯',n:'Tiro al blanco',f:async J=>{
   }
   await J.haz(pct(50));await J.di(p?`¡Hicimos ${p} ${p===1?'punto':'puntos'}! Buen equipo.`:'¡Buen intento! La próxima le damos.')}}});
 agregaCartas(['blanco']);
-for(const[k,i]of[['lan','#a-lan'],['lgr','#a-lgr']]){$(i).value=A[k];$(i).onchange=()=>{A[k]=k==='lgr'?(+$(i).value||360):$(i).value;$(i).value=A[k];guarda('ajustes',A);pintaBalas()}}
+$('#a-lan').value=A.lan;$('#a-lan').onchange=()=>{A.lan=$('#a-lan').value;guarda('ajustes',A);pintaBalas()};
 pintaBalas();
 
 /* ================= Datos del niño ================= */
