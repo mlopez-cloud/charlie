@@ -16,7 +16,8 @@ corre(async()=>{
     o=R.ord.length;d=R.dicho.length;await pg.waitForTimeout(1500);ok('dormido no se mueve',!hay(/ [pwq] /,o),R.ord.slice(o).join('|'));R.dist=60;ok('despierta con la mano',await hasta(()=>dijo(/Buenos días/i,d)));R.dist=120;await hasta(()=>pg.evaluate(()=>!VIDA.ocupado));
     await R.tab('ajustes');o=R.ord.length;await pg.waitForTimeout(600);await pg.evaluate(()=>{S.uso=0;VIDA.pausa=0;VIDA.mira=0});await pg.waitForTimeout(1200);ok('quieto en Ajustes',!hay(/ [pcm] /,o));
     await R.tab('jugar');await pg.evaluate(()=>{V.vivo=false});await pg.waitForTimeout(400);o=R.ord.length;await pg.evaluate(()=>{S.uso=0;VIDA.pausa=0});await pg.waitForTimeout(1200);ok('se puede apagar',!hay(/ [pcm] /,o));await pg.evaluate(()=>{V.vivo=true});
-    await pg.waitForTimeout(300);await hace(5000);d=R.dicho.length;R.color='rojo';ok('tarjeta roja baila',await hasta(()=>hay(/ b /,o),6000)&&dijo(/¡Rojo!/,d));R.color='nada';ok('abre tarjetas',await pg.isVisible('#jx'));await R.foto('tarjetas');
+    o=R.ord.length;d=R.dicho.length;await pg.waitForTimeout(300);await hace(5000);R.luz=8;R.color='rojo';ok('la palma saluda y no baila',await hasta(()=>dijo(/Jugamos|Chócala|mano tan/,d),6000)&&!hay(/ b /,o)&&!dijo(/Rojo/,d));R.color='nada';await hasta(()=>pg.evaluate(()=>!VIDA.ocupado));
+    R.luz=45;await pg.waitForTimeout(300);await hace(5000);d=R.dicho.length;R.color='rojo';ok('tarjeta roja baila',await hasta(()=>hay(/ b /,o),6000)&&dijo(/¡Rojo!/,d));R.color='nada';ok('abre tarjetas',await pg.isVisible('#jx'));await R.foto('tarjetas');
   }
   if(!P||P==='perfil'){
     ok('canta en su cumpleaños',await hasta(()=>dijo(/Felicidades/),6000)&&hay(/ m 523 200 523 200 1047/));ok('luz de su color',hay(/ l 230 100 100/));

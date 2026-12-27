@@ -435,7 +435,9 @@ $('#luz').onchange=()=>haz(luz($('#luz').value));
 /* ---------- Sensores ---------- */
 const MUESTRA={rojo:'#d92525',amarillo:'#ffd21f',verde:'#1c9a4b',azul:'#1d5fd1',blanco:'#fff',nada:'#94a3b8'};
 function sensores(p){
-  S.t=Date.now();S.dist=+p[1];S.color=p[2];S.derecho=+p[6];S.mv=+p[7];S.motores={};
+  S.t=Date.now();S.dist=+p[1];
+  // La piel también se ve roja, pero refleja poca luz: medido, palma 4 a 13 y objeto rojo unos 40.
+  S.color=p[2]==='rojo'&&+p[5]<25?'piel':p[2];S.derecho=+p[6];S.mv=+p[7];S.motores={};
   if(p[8]&&p[8]!=='-')for(const x of p[8].split(','))S.motores[x[0]]=+x.slice(1);
   if(+p[9])S.sacT=Date.now();
   if(p[10]&&p[10]!=='-')S.btnT=Date.now();
@@ -831,7 +833,7 @@ const JUEGOS={
       await J.di(azar([`¡Tráeme algo ${c}!`,`Busca algo de color ${c}.`]));
       const f=Date.now()+40000;let r=0,malo=Date.now()+4000;
       while(Date.now()<f&&r<3){r=S.color===c?r+1:0;
-        if(S.color!=='nada'&&S.color!=='-'&&S.color!==c&&Date.now()>malo){malo=Date.now()+5000;await J.di(`Eso es ${S.color}. Busca algo ${c}.`)}
+        if(TINTE[S.color]&&S.color!==c&&Date.now()>malo){malo=Date.now()+5000;await J.di(`Eso es ${S.color}. Busca algo ${c}.`)}
         await J.duerme(150)}
       if(r>=3){p++;J.ya(BIEN);await J.di(azar(['¡Sí! ¡Eso es!','¡Muy bien!','¡Lo encontraste!']));await J.haz(pct(azar([0,100])));await J.haz(pct(50))}
       else await J.di('Se acabó el tiempo. ¡Vamos con otro!')}
@@ -1246,8 +1248,9 @@ setInterval(()=>{
   if(reciente('btnT'))return reacciona(async(di,h)=>{h('m 880 70 988 70 880 70 988 70 1175 150');await di(azar(['¡Ji, ji, ji! ¡Cosquillas!','¡Eso me gusta!','¡Hola! Aquí estoy.']))});
   if(S.color!==VIDA.color[0])VIDA.color=[S.color,a];
   if(TARJETAS[S.color]&&S.color!=='blanco'&&a-VIDA.color[1]>700){tarjetaVista=S.color;return void juega('tarjetas')}
+  const palma=S.color==='piel'&&a-VIDA.color[1]>1200;      // un objeto rojo que se acerca también pasa por 'piel' un momento
   VIDA.cerca=S.dist>0&&S.dist<85&&a-VIDA.mira>1800?VIDA.cerca+1:0;
-  if(VIDA.cerca>=4){const d=VIDA.dormido;return reacciona(async(di,h)=>{quieta('c '+CARAS[d?'Sorpresa':'Feliz']);h(trino(4));await di(d?`¡Oh! ¡Buenos días, ${amigo()}!`:azar([`¡Hola, ${amigo()}! ¿Jugamos?`,'¡Chócala!','¡Qué mano tan bonita!']));await h('p 75 800');await h('p 50 800')})}
+  if(palma||VIDA.cerca>=4){const d=VIDA.dormido;return reacciona(async(di,h)=>{quieta('c '+CARAS[d?'Sorpresa':'Feliz']);h(trino(4));await di(d?`¡Oh! ¡Buenos días, ${amigo()}!`:azar([`¡Hola, ${amigo()}! ¿Jugamos?`,'¡Chócala!','¡Qué mano tan bonita!']));await h('p 75 800');await h('p 50 800')})}
   // Lo que hace solo
   if(VIDA.dormido)return;
   if(solo>120000){VIDA.dormido=true;quieta('c '+CARAS.Dormido);quieta('l 230 100 15');quieta('m 262 500 0 200 220 600');return}

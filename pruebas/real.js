@@ -24,6 +24,18 @@ corre(async()=>{
     if(await pg.isVisible('#jfin'))await pg.click('#jfin');await pg.waitForTimeout(2500);
     require('fs').writeFileSync(require('path').join(process.env.FOTOS||__dirname,'lecturas.txt'),R.robot.join('\n'));ok('exploró',R.hay(/ w 240/));
   }
+  if(process.argv[2]==='colores'){
+    // Medición guiada: en su cara sale un número y la persona le pega el color que toca.
+    await pg.evaluate(()=>{V.vivo=false});await pide('p 50 700');await pide('l 0 0 100');
+    const orden=['azul','amarillo','blanco','rojo','verde','palma','nada'],todo=[];
+    for(const[i,c]of orden.entries()){
+      await pide('m 784 150 0 80 1047 250');const f=Date.now()+8500;const n=(R.robot||[]).length;
+      while(Date.now()<f)await pide('t '+(i+1));
+      const l=(R.robot||[]).slice(n).filter(x=>x.startsWith('T ')).map(x=>x.split(' ')).slice(8).map(x=>[x[2],+x[3],+x[4],+x[5],+x[1]]);todo.push([c,l]);
+      console.log(i+1,c,l.map(x=>x.slice(1,4).join('/')+(x[0]==='nada'?'':'='+x[0])).join('  '));
+    }
+    await pide('m 1047 150 784 150 523 300');require('fs').writeFileSync(require('path').join(process.env.FOTOS||__dirname,'colores.json'),JSON.stringify(todo));
+  }
   if(process.argv[2]==='vida'){
     // Nadie toca la app: Charlie descansa mientras una persona le acerca la mano y objetos de colores.
     const f=Date.now()+(+process.env.SEG||75)*1000;let u='';const n0=R.ord.length;

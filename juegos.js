@@ -180,7 +180,7 @@ const JUEGOS={
       await J.di(azar([`¡Tráeme algo ${c}!`,`Busca algo de color ${c}.`]));
       const f=Date.now()+40000;let r=0,malo=Date.now()+4000;
       while(Date.now()<f&&r<3){r=S.color===c?r+1:0;
-        if(S.color!=='nada'&&S.color!=='-'&&S.color!==c&&Date.now()>malo){malo=Date.now()+5000;await J.di(`Eso es ${S.color}. Busca algo ${c}.`)}
+        if(TINTE[S.color]&&S.color!==c&&Date.now()>malo){malo=Date.now()+5000;await J.di(`Eso es ${S.color}. Busca algo ${c}.`)}
         await J.duerme(150)}
       if(r>=3){p++;J.ya(BIEN);await J.di(azar(['¡Sí! ¡Eso es!','¡Muy bien!','¡Lo encontraste!']));await J.haz(pct(azar([0,100])));await J.haz(pct(50))}
       else await J.di('Se acabó el tiempo. ¡Vamos con otro!')}

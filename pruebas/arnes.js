@@ -18,7 +18,7 @@ exports.abre=async({fisica=null,guardado={},hash='',mudo=false,vista={width:390,
   }else manda=async b=>{
     if(b==='con')return;
     if(b[0]===4){R.cargas=(R.cargas||0)+1;R.version=null}
-    if(b[0]===1){setTimeout(()=>di(R.listo||'listo ABCD 1 1 '+(R.version||await_v)),40);clearInterval(reloj);reloj=setInterval(()=>{{const f=R.fisica&&R.fisica.lee();di(`T ${f?f.dist:R.dist} ${R.color} 10 0 0 ${R.derecho} 7900 ${f?f.mot:'A1,B2,C3,D4'} ${R.sac} ${R.btn} ${f?f.rumbo:0}`)};R.sac=0;R.btn='-'},R.fisica?200:60)}
+    if(b[0]===1){setTimeout(()=>di(R.listo||'listo ABCD 1 1 '+(R.version||await_v)),40);clearInterval(reloj);reloj=setInterval(()=>{{const f=R.fisica&&R.fisica.lee();di(`T ${f?f.dist:R.dist} ${R.color} 0 70 ${R.luz??45} ${R.derecho} 7900 ${f?f.mot:'A1,B2,C3,D4'} ${R.sac} ${R.btn} ${f?f.rumbo:0}`)};R.sac=0;R.btn='-'},R.fisica?200:60)}
     if(b[0]===6)for(const l of Buffer.from(b.slice(1)).toString().trim().split('\n')){
       R.ord.push(l);const[n,o,...d]=l.split(' ');if(R.fisica&&o&&R.fisica.orden(o,d,()=>di('f '+n)))continue;if(!o||n==='0')continue;
       const ms={w:+d[2],n:+d[1],g:60,p:60,q:60,b:200,h:60,t:100,m:d.filter((_,i)=>i%2).reduce((a,x)=>a+ +x,0)}[o]??5;setTimeout(()=>di('f '+n),R.rapido?Math.min(ms,120):ms)}
