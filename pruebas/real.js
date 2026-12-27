@@ -13,6 +13,10 @@ corre(async()=>{
     ok('cuadrado',await hasta(()=>dijo(/Quedó bien/),40000),seg()+' giró '+Math.abs(await pg.evaluate(()=>S.rumbo)-r0)+'°');await hasta(()=>pg.isVisible('#menu'),6000);
     await pg.click('[data-j=dado]');ok('dado',await hasta(()=>dijo(/Sacúdeme/)));await pg.waitForSelector('#jx .grande');await pg.waitForTimeout(3500);ok('no se tira solo',!dijo(/Salió/));await pg.click('#jx .grande');ok('dado tira',await hasta(()=>dijo(/Salió/),6000));await pg.click('#jfin');await pg.waitForTimeout(3000);
   }
+  if(process.argv[2]==='baile'){
+    await pg.click('[data-j=estatuas]');ok('estatua',await hasta(()=>dijo(/^¡Estatua!/),25000));await pg.waitForTimeout(700);const a=await pg.evaluate(()=>JSON.stringify(S.motores));await pg.waitForTimeout(1200);const b=await pg.evaluate(()=>JSON.stringify(S.motores));const x=JSON.parse(a),y=JSON.parse(b);ok('queda inmóvil',Object.keys(x).every(k=>Math.abs(x[k]-y[k])<6),a+' '+b);await pg.click('#jfin');await pg.waitForTimeout(2500);
+    t=Date.now();await pg.click('[data-j=hola]');ok('conóceme',await hasta(()=>pg.isVisible('#jx .ops'),60000),seg());await pg.click('#jx .ops button');ok('conóceme termina',await hasta(()=>dijo(/Elige un juego/),15000));
+  }
   if(process.argv[2]==='sigue'){
     await pg.click('[data-j=sigue]');await hasta(()=>dijo(/sigo/),15000);const l=[];
     for(let i=0;i<14;i++){await pg.waitForTimeout(500);l.push(await pg.evaluate(()=>S.dist+':'+S.motores.A))}
