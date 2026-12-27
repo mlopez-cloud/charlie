@@ -30,7 +30,7 @@ function manda(b){
   fila=x.catch(()=>{});
   return x;
 }
-const linea=t=>{const c=/ c (\d{25})$/.exec(t);if(c)rostro(c[1]);return manda([6,...new TextEncoder().encode(t+'\n')])};
+const linea=t=>{const c=/ c (\d{25})$/.exec(t);if(c)rostro(c[1]);if(!S.solo&&t!=='P'){S.uso=Date.now();if(c)S.cara=c[1]}return manda([6,...new TextEncoder().encode(t+'\n')])};
 const rostro=c=>{const r=$('#rostro');if(!r.children.length)r.append(...[...c].map(()=>el('i')));[...c].forEach((x,i)=>r.children[i].className=x>'0'?'x':'')};   // copia en pantalla la cara del robot
 const u32=n=>[n&255,n>>8&255,n>>16&255,n>>>24&255];
 // Manda una orden y espera a que Charlie avise que la terminó.
@@ -116,7 +116,7 @@ $('#con').onclick=async()=>{
     estado('Acomodando los brazos…');await topes();
     ocupa(false);$('#guia').hidden=true;$('#con').hidden=true;$('#con').disabled=false;$('#alto').hidden=false;estado('Conectado');
     despierta();
-    if(V.nombre)habla(`¡Hola, ${V.nombre}!`,()=>!corriendo);
+    S.uso=Date.now();S.cara=CARAS.Feliz;saludo().catch(()=>{});
     const f=[];
     if(h[2]==='0')f.push('los ojos');
     if(h[3]==='0')f.push('el sensor de color');
@@ -129,6 +129,7 @@ $('#con').onclick=async()=>{
   }
 };
 $('#alto').onclick=()=>{detenProg();haz('s')};
+$('#aviso').onclick=()=>aviso('');
 
 /* ---------- Ajustes ---------- */
 const A=Object.assign({der:'A',izq:'C',bra:'D',inv:false,gir:false,pan:'1',fre:'0'},lee('ajustes',{}));
@@ -182,15 +183,16 @@ for(const b of $$('#jvel button'))b.onclick=()=>{jv=+b.dataset.v;$$('#jvel butto
 {
   const caja=$('#palanca'),bola=$('#bola');let dedo=null;
   const lim=x=>Math.max(-1,Math.min(1,x));
-  const m=sostiene(corta,()=>{const g=A.gir?-1:1;return`w ${Math.round(lim(jy-jx*g*.7)*jv*8)} ${Math.round(lim(jy+jx*g*.7)*jv*8)} 500`},'w 0 0 0');
+  const m=sostiene(corta,()=>{if(VOLANTE.on){[jx,jy]=volante();const R=caja.clientWidth*.36;bola.style.transform=`translate(${jx*R}px,${-jy*R}px)`}const g=A.gir?-1:1;return`w ${Math.round(lim(jy-jx*g*.7)*jv*8)} ${Math.round(lim(jy+jx*g*.7)*jv*8)} 500`},'w 0 0 0');
   const lleva=e=>{
+    if(VOLANTE.on)return;
     const r=caja.getBoundingClientRect(),R=r.width*.36;
     let x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2;const h=Math.hypot(x,y);
     if(h>R){x*=R/h;y*=R/h}
     bola.style.transform=`translate(${x}px,${y}px)`;
     jx=Math.abs(x/R)<.18?0:x/R;jy=Math.abs(y/R)<.18?0:-y/R;
   };
-  const suelta=e=>{if(e.pointerId!==dedo)return;dedo=null;jx=jy=0;bola.style.transform='';m.no()};
+  const suelta=e=>{if(e.pointerId!==dedo)return;dedo=null;VOLANTE.cero=null;jx=jy=0;bola.style.transform='';m.no()};
   caja.onpointerdown=e=>{e.preventDefault();if(dedo!==null)return;dedo=e.pointerId;try{caja.setPointerCapture(dedo)}catch(_){}lleva(e);m.si()};
   caja.onpointermove=e=>{if(e.pointerId===dedo)lleva(e)};
   caja.onpointerup=caja.onpointercancel=caja.onlostpointercapture=suelta;

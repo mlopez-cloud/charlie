@@ -68,6 +68,8 @@ nav{gap:2px;padding-left:4px;padding-right:4px}nav button{min-width:0;font-size:
 #rostro{width:104px;height:104px;flex:none;box-sizing:border-box;padding:12px;border-radius:22px;background:#0b1120;border:4px solid #f4f6fa;box-shadow:0 0 0 2px var(--raya),0 6px 14px #0003;display:grid;grid-template-columns:repeat(5,1fr);gap:3px}
 #rostro i{border-radius:3px;background:#1d2740;transition:background .08s}#rostro i.x{background:#ffc21a;box-shadow:0 0 6px #ffb300aa}
 @media (max-width:360px){#rostro{width:84px;height:84px;padding:9px}#escena #dice{font-size:18px;padding:12px}}
+/* En Jugar el aviso va encima, para no mover la palanca de su lugar. */
+body.juega #aviso{position:fixed;left:14px;right:14px;top:calc(72px + env(safe-area-inset-top));z-index:6;margin:0;box-shadow:0 8px 24px #0005}
 #guia{background:#fff;border-radius:16px;padding:14px 16px;margin:0 0 12px}#guia ol{margin:8px 0;padding-left:22px}#guia li{margin:4px 0}#guia summary{min-height:44px;display:flex;align-items:center;color:#1d4fb8;cursor:pointer;text-decoration:underline}#guia p{margin:0}
 #dice{background:var(--tinta);color:#fff;border-radius:20px;padding:20px;font-size:22px;font-weight:650;line-height:1.3;min-height:104px;display:flex;align-items:center;justify-content:center;text-align:center;margin:10px 0}
 #jx .marca{font-size:20px;font-weight:700;text-align:center;margin:12px 0}#jx .ops button,#jx .grande{min-height:72px;font-size:18px}#jx .grande{width:100%;background:var(--ama)}
@@ -77,7 +79,9 @@ nav{gap:2px;padding-left:4px;padding-right:4px}nav button{min-width:0;font-size:
 .teclas{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.teclas button{min-height:84px;font-size:17px;border-radius:16px;touch-action:none}#pentagrama{min-height:44px;font-size:17px;text-align:center;overflow-wrap:anywhere}
 body.ocupado main,body.ocupado nav{pointer-events:none;opacity:.45}
 body.nino nav button:not([data-p=jugar]):not([data-p=juegos]){display:none}body.nino .adulto{display:none}
-#cinta{display:flex;gap:8px}#cinta button{min-width:126px;background:#33415f;color:#fff!important}#graba[aria-pressed=true]{background:var(--rojo)!important}
+#cinta{display:flex;gap:8px}#volante{min-width:52px!important;font-size:22px}#volante[aria-pressed=true]{background:var(--ama)!important}#p-juegos input[type=checkbox]{width:26px;height:26px;flex:none}
+#otravez{flex:none;width:48px;min-width:48px;padding:0;font-size:20px;margin-left:-6px}#jx .leo{outline:4px solid #1d5fd1;outline-offset:2px}
+#cinta button{min-width:112px;background:#33415f;color:#fff!important}#graba[aria-pressed=true]{background:var(--rojo)!important}
 @media (orientation:landscape) and (max-height:520px){body.juega{padding-bottom:0}body.juega nav{display:none}body.juega main{max-width:none;padding:8px calc(10px + env(safe-area-inset-right)) 8px calc(10px + env(safe-area-inset-left))}
 body.juega header{padding-top:4px;padding-bottom:4px}#p-jugar{min-height:0;grid-template-columns:200px 1fr 200px;grid-template-areas:"bi vel bd" "pal caras dia";padding:10px;gap:8px 14px}#p-jugar .hombro{min-height:52px}#jcaras{gap:5px}#jcaras button{min-width:0;padding:5px}#jcaras .mini{zoom:.78}#cinta button{min-width:0;padding:0 10px}}
 @media (max-width:360px){#jcaras{gap:4px}#jcaras button{min-width:0;padding:5px}#pila{display:none}nav button{font-size:10px}#p-jugar{min-height:0;gap:10px}}
@@ -92,7 +96,7 @@ body.juega header{padding-top:4px;padding-bottom:4px}#p-jugar{min-height:0;grid-
 
 <section id="p-jugar" aria-label="Control para jugar">
 <div id="jvel"><button aria-pressed="true" data-v="30">🐢 Lento</button><button aria-pressed="false" data-v="60">🐇 Rápido</button></div>
-<div id="jmedio"><div id="jcaras"></div><div id="cinta"><button id="graba" aria-pressed="false">● Grabar</button><button id="repite">▶ Repetir</button></div></div>
+<div id="jmedio"><div id="jcaras"></div><div id="cinta"><button id="graba" aria-pressed="false">● Grabar</button><button id="repite">▶ Repetir</button><button id="volante" aria-pressed="false" aria-label="Manejar inclinando el teléfono">📱</button></div></div>
 <button class="hombro" id="bi" data-a="1">▲ Brazo izq.</button><button class="hombro" id="bd" data-a="-1">Brazo der. ▲</button>
 <div id="palanca" role="application" aria-label="Palanca para mover a Charlie"><div id="bola"></div></div>
 <div id="rombo"><button id="jbaila"><span>🎵</span>Bailar</button><button id="jsaluda"><span>👋</span>Saludar</button><button id="jluz"><span>💡</span>Luces</button><button id="jsuena"><span>📣</span>Sonido</button></div>
@@ -101,14 +105,19 @@ body.juega header{padding-top:4px;padding-bottom:4px}#p-jugar{min-height:0;grid-
 <section id="p-juegos" hidden>
 <div id="menu">
 <h2>¿A qué jugamos?</h2>
+<p id="estrellas" class="nota" style="font-weight:650"></p>
 <div class="g cartas"></div>
 <div class="adulto"><h2>Voz de Charlie</h2>
 <div class="g g2"><label>¿Cómo te llamas?<input class="txt" id="v-nombre" maxlength="20" autocomplete="off" placeholder="Tu nombre"></label>
 <label>Su voz<select class="txt" id="v-voz"><option value="robot">Robotito</option><option value="normal">Normal</option><option value="grave">Robot grande</option><option value="pitidos">Solo pitidos</option></select></label></div>
+<div class="g g3" style="margin-top:10px"><label>Cumpleaños: día<select class="txt" id="v-dia"><option value="">—</option></select></label><label>Mes<select class="txt" id="v-mes"><option value="">—</option></select></label><label>Color favorito<select class="txt" id="v-color"><option value="">—</option></select></label></div>
+<label class="fila" style="margin-top:12px"><input type="checkbox" id="v-lee"> Leer los juegos y las opciones en voz alta</label>
+<label class="fila"><input type="checkbox" id="v-vivo"> Que Charlie reaccione y se mueva un poco cuando nadie juega</label>
+<p class="nota">Estos datos se quedan solo en este teléfono.</p>
 <p class="nota">La voz sale de este teléfono y Charlie mueve la boca. Sube el volumen y quita el modo silencio.</p></div>
 </div>
 <div id="jugando" hidden><div class="fila"><h2 id="jnom" style="flex:1;margin:0"></h2><button id="jfin">Terminar</button></div>
-<div id="escena"><div id="rostro" aria-hidden="true"></div><p id="dice" aria-live="polite"></p></div><div id="jx"></div></div>
+<div id="escena"><div id="rostro" aria-hidden="true"></div><p id="dice" aria-live="polite"></p><button id="otravez" aria-label="Repetir en voz alta">🔊</button></div><div id="jx"></div></div>
 </section>
 
 <section id="p-control" hidden>

@@ -24,6 +24,13 @@ corre(async()=>{
     if(await pg.isVisible('#jfin'))await pg.click('#jfin');await pg.waitForTimeout(2500);
     require('fs').writeFileSync(require('path').join(process.env.FOTOS||__dirname,'lecturas.txt'),R.robot.join('\n'));ok('exploró',R.hay(/ w 240/));
   }
+  if(process.argv[2]==='vida'){
+    // Nadie toca la app: Charlie descansa mientras una persona le acerca la mano y objetos de colores.
+    const f=Date.now()+(+process.env.SEG||75)*1000;let u='';const n0=R.ord.length;
+    while(Date.now()<f){const x=await pg.evaluate(()=>`${S.color} ${S.dist>300?'lejos':Math.round(S.dist/15)*15} ${VIDA.dormido?'dormido':''}${corriendo?' jugando':''}`);if(x!==u){console.log(((Date.now()-t)/1000).toFixed(1),x);u=x}await pg.waitForTimeout(100)}
+    const cuenta={};for(const l of R.robot)if(l.startsWith('T ')){const c=l.split(' '),k=c.slice(2,3)+' h'+Math.round(c[3]/20)*20+' s'+Math.round(c[4]/20)*20+' v'+Math.round(c[5]/20)*20;cuenta[k]=(cuenta[k]||0)+1}
+    console.log('colores vistos',JSON.stringify(cuenta));console.log('dijo',R.dicho.join(' / '));console.log('solo',R.ord.slice(n0).filter(o=>/ [pm] /.test(o)).length,'movimientos y sonidos');
+  }
   if(process.argv[2]==='sigue'){
     await pg.click('[data-j=sigue]');await hasta(()=>dijo(/sigo/),15000);const l=[];
     for(let i=0;i<14;i++){await pg.waitForTimeout(500);l.push(await pg.evaluate(()=>S.dist+':'+S.motores.A))}

@@ -68,6 +68,8 @@ nav{gap:2px;padding-left:4px;padding-right:4px}nav button{min-width:0;font-size:
 #rostro{width:104px;height:104px;flex:none;box-sizing:border-box;padding:12px;border-radius:22px;background:#0b1120;border:4px solid #f4f6fa;box-shadow:0 0 0 2px var(--raya),0 6px 14px #0003;display:grid;grid-template-columns:repeat(5,1fr);gap:3px}
 #rostro i{border-radius:3px;background:#1d2740;transition:background .08s}#rostro i.x{background:#ffc21a;box-shadow:0 0 6px #ffb300aa}
 @media (max-width:360px){#rostro{width:84px;height:84px;padding:9px}#escena #dice{font-size:18px;padding:12px}}
+/* En Jugar el aviso va encima, para no mover la palanca de su lugar. */
+body.juega #aviso{position:fixed;left:14px;right:14px;top:calc(72px + env(safe-area-inset-top));z-index:6;margin:0;box-shadow:0 8px 24px #0005}
 #guia{background:#fff;border-radius:16px;padding:14px 16px;margin:0 0 12px}#guia ol{margin:8px 0;padding-left:22px}#guia li{margin:4px 0}#guia summary{min-height:44px;display:flex;align-items:center;color:#1d4fb8;cursor:pointer;text-decoration:underline}#guia p{margin:0}
 #dice{background:var(--tinta);color:#fff;border-radius:20px;padding:20px;font-size:22px;font-weight:650;line-height:1.3;min-height:104px;display:flex;align-items:center;justify-content:center;text-align:center;margin:10px 0}
 #jx .marca{font-size:20px;font-weight:700;text-align:center;margin:12px 0}#jx .ops button,#jx .grande{min-height:72px;font-size:18px}#jx .grande{width:100%;background:var(--ama)}
@@ -77,7 +79,9 @@ nav{gap:2px;padding-left:4px;padding-right:4px}nav button{min-width:0;font-size:
 .teclas{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.teclas button{min-height:84px;font-size:17px;border-radius:16px;touch-action:none}#pentagrama{min-height:44px;font-size:17px;text-align:center;overflow-wrap:anywhere}
 body.ocupado main,body.ocupado nav{pointer-events:none;opacity:.45}
 body.nino nav button:not([data-p=jugar]):not([data-p=juegos]){display:none}body.nino .adulto{display:none}
-#cinta{display:flex;gap:8px}#cinta button{min-width:126px;background:#33415f;color:#fff!important}#graba[aria-pressed=true]{background:var(--rojo)!important}
+#cinta{display:flex;gap:8px}#volante{min-width:52px!important;font-size:22px}#volante[aria-pressed=true]{background:var(--ama)!important}#p-juegos input[type=checkbox]{width:26px;height:26px;flex:none}
+#otravez{flex:none;width:48px;min-width:48px;padding:0;font-size:20px;margin-left:-6px}#jx .leo{outline:4px solid #1d5fd1;outline-offset:2px}
+#cinta button{min-width:112px;background:#33415f;color:#fff!important}#graba[aria-pressed=true]{background:var(--rojo)!important}
 @media (orientation:landscape) and (max-height:520px){body.juega{padding-bottom:0}body.juega nav{display:none}body.juega main{max-width:none;padding:8px calc(10px + env(safe-area-inset-right)) 8px calc(10px + env(safe-area-inset-left))}
 body.juega header{padding-top:4px;padding-bottom:4px}#p-jugar{min-height:0;grid-template-columns:200px 1fr 200px;grid-template-areas:"bi vel bd" "pal caras dia";padding:10px;gap:8px 14px}#p-jugar .hombro{min-height:52px}#jcaras{gap:5px}#jcaras button{min-width:0;padding:5px}#jcaras .mini{zoom:.78}#cinta button{min-width:0;padding:0 10px}}
 @media (max-width:360px){#jcaras{gap:4px}#jcaras button{min-width:0;padding:5px}#pila{display:none}nav button{font-size:10px}#p-jugar{min-height:0;gap:10px}}
@@ -92,7 +96,7 @@ body.juega header{padding-top:4px;padding-bottom:4px}#p-jugar{min-height:0;grid-
 
 <section id="p-jugar" aria-label="Control para jugar">
 <div id="jvel"><button aria-pressed="true" data-v="30">🐢 Lento</button><button aria-pressed="false" data-v="60">🐇 Rápido</button></div>
-<div id="jmedio"><div id="jcaras"></div><div id="cinta"><button id="graba" aria-pressed="false">● Grabar</button><button id="repite">▶ Repetir</button></div></div>
+<div id="jmedio"><div id="jcaras"></div><div id="cinta"><button id="graba" aria-pressed="false">● Grabar</button><button id="repite">▶ Repetir</button><button id="volante" aria-pressed="false" aria-label="Manejar inclinando el teléfono">📱</button></div></div>
 <button class="hombro" id="bi" data-a="1">▲ Brazo izq.</button><button class="hombro" id="bd" data-a="-1">Brazo der. ▲</button>
 <div id="palanca" role="application" aria-label="Palanca para mover a Charlie"><div id="bola"></div></div>
 <div id="rombo"><button id="jbaila"><span>🎵</span>Bailar</button><button id="jsaluda"><span>👋</span>Saludar</button><button id="jluz"><span>💡</span>Luces</button><button id="jsuena"><span>📣</span>Sonido</button></div>
@@ -101,14 +105,19 @@ body.juega header{padding-top:4px;padding-bottom:4px}#p-jugar{min-height:0;grid-
 <section id="p-juegos" hidden>
 <div id="menu">
 <h2>¿A qué jugamos?</h2>
+<p id="estrellas" class="nota" style="font-weight:650"></p>
 <div class="g cartas"></div>
 <div class="adulto"><h2>Voz de Charlie</h2>
 <div class="g g2"><label>¿Cómo te llamas?<input class="txt" id="v-nombre" maxlength="20" autocomplete="off" placeholder="Tu nombre"></label>
 <label>Su voz<select class="txt" id="v-voz"><option value="robot">Robotito</option><option value="normal">Normal</option><option value="grave">Robot grande</option><option value="pitidos">Solo pitidos</option></select></label></div>
+<div class="g g3" style="margin-top:10px"><label>Cumpleaños: día<select class="txt" id="v-dia"><option value="">—</option></select></label><label>Mes<select class="txt" id="v-mes"><option value="">—</option></select></label><label>Color favorito<select class="txt" id="v-color"><option value="">—</option></select></label></div>
+<label class="fila" style="margin-top:12px"><input type="checkbox" id="v-lee"> Leer los juegos y las opciones en voz alta</label>
+<label class="fila"><input type="checkbox" id="v-vivo"> Que Charlie reaccione y se mueva un poco cuando nadie juega</label>
+<p class="nota">Estos datos se quedan solo en este teléfono.</p>
 <p class="nota">La voz sale de este teléfono y Charlie mueve la boca. Sube el volumen y quita el modo silencio.</p></div>
 </div>
 <div id="jugando" hidden><div class="fila"><h2 id="jnom" style="flex:1;margin:0"></h2><button id="jfin">Terminar</button></div>
-<div id="escena"><div id="rostro" aria-hidden="true"></div><p id="dice" aria-live="polite"></p></div><div id="jx"></div></div>
+<div id="escena"><div id="rostro" aria-hidden="true"></div><p id="dice" aria-live="polite"></p><button id="otravez" aria-label="Repetir en voz alta">🔊</button></div><div id="jx"></div></div>
 </section>
 
 <section id="p-control" hidden>
@@ -203,7 +212,7 @@ function manda(b){
   fila=x.catch(()=>{});
   return x;
 }
-const linea=t=>{const c=/ c (\d{25})$/.exec(t);if(c)rostro(c[1]);return manda([6,...new TextEncoder().encode(t+'\n')])};
+const linea=t=>{const c=/ c (\d{25})$/.exec(t);if(c)rostro(c[1]);if(!S.solo&&t!=='P'){S.uso=Date.now();if(c)S.cara=c[1]}return manda([6,...new TextEncoder().encode(t+'\n')])};
 const rostro=c=>{const r=$('#rostro');if(!r.children.length)r.append(...[...c].map(()=>el('i')));[...c].forEach((x,i)=>r.children[i].className=x>'0'?'x':'')};   // copia en pantalla la cara del robot
 const u32=n=>[n&255,n>>8&255,n>>16&255,n>>>24&255];
 // Manda una orden y espera a que Charlie avise que la terminó.
@@ -289,7 +298,7 @@ $('#con').onclick=async()=>{
     estado('Acomodando los brazos…');await topes();
     ocupa(false);$('#guia').hidden=true;$('#con').hidden=true;$('#con').disabled=false;$('#alto').hidden=false;estado('Conectado');
     despierta();
-    if(V.nombre)habla(`¡Hola, ${V.nombre}!`,()=>!corriendo);
+    S.uso=Date.now();S.cara=CARAS.Feliz;saludo().catch(()=>{});
     const f=[];
     if(h[2]==='0')f.push('los ojos');
     if(h[3]==='0')f.push('el sensor de color');
@@ -302,6 +311,7 @@ $('#con').onclick=async()=>{
   }
 };
 $('#alto').onclick=()=>{detenProg();haz('s')};
+$('#aviso').onclick=()=>aviso('');
 
 /* ---------- Ajustes ---------- */
 const A=Object.assign({der:'A',izq:'C',bra:'D',inv:false,gir:false,pan:'1',fre:'0'},lee('ajustes',{}));
@@ -355,15 +365,16 @@ for(const b of $$('#jvel button'))b.onclick=()=>{jv=+b.dataset.v;$$('#jvel butto
 {
   const caja=$('#palanca'),bola=$('#bola');let dedo=null;
   const lim=x=>Math.max(-1,Math.min(1,x));
-  const m=sostiene(corta,()=>{const g=A.gir?-1:1;return`w ${Math.round(lim(jy-jx*g*.7)*jv*8)} ${Math.round(lim(jy+jx*g*.7)*jv*8)} 500`},'w 0 0 0');
+  const m=sostiene(corta,()=>{if(VOLANTE.on){[jx,jy]=volante();const R=caja.clientWidth*.36;bola.style.transform=`translate(${jx*R}px,${-jy*R}px)`}const g=A.gir?-1:1;return`w ${Math.round(lim(jy-jx*g*.7)*jv*8)} ${Math.round(lim(jy+jx*g*.7)*jv*8)} 500`},'w 0 0 0');
   const lleva=e=>{
+    if(VOLANTE.on)return;
     const r=caja.getBoundingClientRect(),R=r.width*.36;
     let x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2;const h=Math.hypot(x,y);
     if(h>R){x*=R/h;y*=R/h}
     bola.style.transform=`translate(${x}px,${y}px)`;
     jx=Math.abs(x/R)<.18?0:x/R;jy=Math.abs(y/R)<.18?0:-y/R;
   };
-  const suelta=e=>{if(e.pointerId!==dedo)return;dedo=null;jx=jy=0;bola.style.transform='';m.no()};
+  const suelta=e=>{if(e.pointerId!==dedo)return;dedo=null;VOLANTE.cero=null;jx=jy=0;bola.style.transform='';m.no()};
   caja.onpointerdown=e=>{e.preventDefault();if(dedo!==null)return;dedo=e.pointerId;try{caja.setPointerCapture(dedo)}catch(_){}lleva(e);m.si()};
   caja.onpointermove=e=>{if(e.pointerId===dedo)lleva(e)};
   caja.onpointerup=caja.onpointercancel=caja.onlostpointercapture=suelta;
@@ -650,8 +661,9 @@ addEventListener('pointerup',despiertaVoz,{once:true});
 const trino=(n=6)=>'m '+Array.from({length:n},()=>(500+Math.random()*1300|0)+' '+(50+Math.random()*80|0)).join(' ');
 // Dice algo. Termina cuando acaba de hablar, o antes si se detiene el juego.
 let hablando=null,sinVoz=0;                            // sinVoz: veces seguidas que el teléfono no habló
-async function habla(t,sigue=()=>true,boca=true){
-  $('#dice').textContent=t;
+let ultimaFrase='',releer=null;
+async function habla(t,sigue=()=>true,boca=true,muestra=true){
+  if(muestra){$('#dice').textContent=t;ultimaFrase=t}
   let acabo=false,empezo=false,u=null;
   if(V.voz!=='pitidos'&&sinVoz<2&&'speechSynthesis'in window){
     try{
@@ -679,7 +691,7 @@ const pct=(p,v=900)=>`p ${p} ${v}`;
 const giro=(g,v=200)=>`q ${Math.round(g)} ${v} ${A.gir?-1:1}`;
 async function juega(k){
   if(!pulso)return aviso('Primero toca Conectar.');
-  despiertaVoz();corta();aviso('');
+  despiertaVoz();corta();aviso('');pestana('juegos');
   const yo=++turno;corriendo=true;
   const caja=$('#jx');caja.replaceChildren();$('#dice').textContent='…';rostro(CARAS.Feliz);
   $('#menu').hidden=true;$('#jugando').hidden=false;$('#jnom').textContent=JUEGOS[k].n;scrollTo(0,0);
@@ -691,18 +703,32 @@ async function juega(k){
     ya:o=>{if(yo===turno)pide(o).catch(()=>{})},
     cara:n=>{if(yo===turno)linea('0 c '+(CARAS[n]||n)).catch(()=>{})},
     // Muestra botones y espera a que toquen uno. Con ms, regresa null si se acaba el tiempo.
-    elige:async(ops,ms=0)=>{
+    elige:async(ops,ms=0,leer=true)=>{
       let r;const c=el('div',{class:'g g2 ops'},...ops.map(([v,t,col])=>el('button',{style:col?`background:${col}`:false,onclick:()=>r=v},t)));
       caja.append(c);c.scrollIntoView({block:'center',behavior:'smooth'});const f=Date.now()+ms;
-      try{while(r===undefined){vivo();if(ms&&Date.now()>f)return null;await espera(30)}return r}finally{c.remove()}
+      // Lee las opciones en voz alta, para quien todavía no lee.
+      const dilas=async()=>{for(const[i,o]of ops.entries()){const b=c.children[i],va=()=>yo===turno&&r===undefined;if(!va())return;b.classList.add('leo');await habla(o[1],va,true,false);b.classList.remove('leo')}};
+      if(leer&&!ms&&V.lee!==false&&V.voz!=='pitidos'&&sinVoz<2)dilas();
+      releer=dilas;
+      try{while(r===undefined){vivo();if(ms&&Date.now()>f)return null;await espera(30)}return r}finally{c.remove();releer=null}
     },
     marcador:t=>{let m=caja.querySelector('.marca');if(!m)caja.prepend(m=el('p',{class:'marca'}));m.textContent=t}};
-  try{await JUEGOS[k].f(J);if(yo===turno){hechos[k]=1;guarda('hechos',hechos);marcaHechos();cierraJuego()}}
+  inicioJuego=Date.now();
+  try{
+    if(V.lee!==false&&!tarjetaVista)await J.di(JUEGOS[k].n+'.');
+    await JUEGOS[k].f(J);
+    if(yo===turno){
+      hechos[k]=1;guarda('hechos',hechos);marcaHechos();const t=gana();inicioJuego=0;
+      if(t){J.ya(FIESTA);J.cara('Estrella');await J.di(`¡Ganaste un truco nuevo: ${t.n}! Búscalo en Mis trucos.`)}
+      cierraJuego();
+    }}
   catch(e){if(yo===turno){cierraJuego();if(pulso)haz('s');aviso('El juego se detuvo: '+e.message+'.')}}
 }
 function cierraJuego(){detenProg()}
+let inicioJuego=0;
 function finJuego(){callate();$('#menu').hidden=false;$('#jugando').hidden=true}
-$('#jfin').onclick=()=>{const p=pulso;detenProg();if(p)haz('s').then(()=>pulso&&haz(pct(50)))};
+$('#otravez').onclick=async()=>{const yo=turno;await habla(ultimaFrase,()=>yo===turno);if(releer&&yo===turno)releer()};
+$('#jfin').onclick=()=>{if(inicioJuego&&Date.now()-inicioJuego>45000)gana();inicioJuego=0;const p=pulso;detenProg();if(p)haz('s').then(()=>pulso&&haz(pct(50)))};
 const FIESTA='m 523 90 659 90 784 90 1047 250',ERROR='m 330 180 262 320',BIEN='m 784 90 1047 160';
 async function festeja(J){J.ya(FIESTA);J.cara('Estrella');J.ya('o 100 100 100 100');await J.haz(pct(100));await J.haz(pct(0));await J.haz(pct(50));J.ya('o 0 0 0 0')}
 
@@ -828,7 +854,7 @@ const JUEGOS={
   ppt:{e:'✊',n:'Piedra, papel o tijera',f:async J=>{
     let yo=0,tu=0;const gana={piedra:'tijera',papel:'piedra',tijera:'papel'};await J.di('Juguemos piedra, papel o tijera. Gana quien llegue a tres.');
     while(yo<3&&tu<3){
-      J.marcador(`${amigo()}: ${tu} · Charlie: ${yo}`);const r=await J.elige(Object.keys(PPT).map(k=>[k,PPT[k][0]+' '+k]));
+      J.marcador(`${amigo()}: ${tu} · Charlie: ${yo}`);const r=await J.elige(Object.keys(PPT).map(k=>[k,PPT[k][0]+' '+k]),0,false);
       J.ya('p 100 1000');J.ya('m 523 200 0 100 523 200 0 100 784 300');await J.duerme(900);
       const m=azar(Object.keys(PPT));J.cara(PPT[m][1]);J.ya('p 50 1000');$('#dice').textContent=PPT[m][0]+' '+m;await J.duerme(1100);
       if(m===r)await J.di(`Los dos sacamos ${m}. ¡Empate!`);
@@ -1067,10 +1093,10 @@ async function mascota(J){
 }
 
 /* ================= Pantalla de juegos ================= */
-$('#menu .cartas').append(...Object.entries(JUEGOS).map(([k,j])=>el('button',{class:'carta','data-j':k,onclick:()=>juega(k)},el('span',{'aria-hidden':'true'},j.e),j.n)));
+const agregaCartas=l=>{$('#menu .cartas').append(...l.map(k=>el('button',{class:'carta','data-j':k,onclick:()=>juega(k)},el('span',{'aria-hidden':'true'},JUEGOS[k].e),JUEGOS[k].n)));marcaHechos()};
 const hechos=Object.assign({},lee('hechos',{}));
 function marcaHechos(){for(const b of $$('.carta'))b.classList.toggle('hecha',!!hechos[b.dataset.j])}
-marcaHechos();
+agregaCartas(Object.keys(JUEGOS));
 $('#v-nombre').value=V.nombre;$('#v-nombre').oninput=()=>{V.nombre=$('#v-nombre').value.trim();guarda('voz',V)};
 $('#v-voz').value=V.voz;$('#v-voz').onchange=()=>{V.voz=$('#v-voz').value;sinVoz=0;guarda('voz',V);habla('¡Hola! Así suena mi voz.')};
 
@@ -1092,5 +1118,167 @@ $('#repite').onclick=async()=>{
   if(yo===turno)detenProg();$('#repite').textContent='▶ Repetir';
 };
 pintaCinta();
+
+/* ================= Perfil: lo que Charlie recuerda (solo en este teléfono) ================= */
+const PERFIL=Object.assign({dia:'',mes:'',color:'',dias:0,ultimo:'',estrellas:0},lee('perfil',{}));
+const guardaPerfil=()=>{guarda('perfil',PERFIL);pintaEstrellas()};
+const CUMPLE=['m 523 200 523 200 587 400 523 400 698 400 659 700','m 523 200 523 200 587 400 523 400 784 400 698 700','m 523 200 523 200 1047 400 880 400 698 400 659 400 587 600','m 932 200 932 200 880 400 698 400 784 400 698 800'];
+const esCumple=(f=new Date())=>+PERFIL.dia===f.getDate()&&+PERFIL.mes===f.getMonth()+1;
+async function saludo(){
+  const hoy=new Date().toDateString(),nuevo=PERFIL.ultimo!==hoy;if(nuevo){PERFIL.ultimo=hoy;PERFIL.dias++;guardaPerfil()}
+  if(PERFIL.color)haz('l '+TINTE[PERFIL.color]);
+  if(!V.nombre)return;
+  const libre=()=>!corriendo&&!!pulso;
+  if(esCumple()){await habla(`¡Hola, ${V.nombre}! ¡Hoy es tu cumpleaños!`,libre);for(const l of CUMPLE)if(libre())await haz(l);if(libre())await habla('¡Felicidades! Te quiero mucho.',libre);return}
+  await habla(`¡Hola, ${V.nombre}!`+(nuevo&&PERFIL.dias>1?` Ya llevamos ${PERFIL.dias} días jugando juntos.`:''),libre);
+}
+
+/* ================= Trucos que se ganan con estrellas ================= */
+const TRUCOS=[
+  {n:'Remolino',e:'🌪️',f:async J=>{J.cara('Sorpresa');J.ya('m 400 90 500 90 600 90 700 90 800 90 900 90 1000 200');await J.haz(giro(360,260),20000);await J.di('¡Fiuuu!')}},
+  {n:'Fantasma',e:'👻',f:async J=>{J.cara('Sorpresa');J.ya('m 220 300 247 300 220 300 196 600');for(const o of['100 0 0 0','0 100 0 0','0 0 100 0','0 0 0 100','100 100 100 100']){J.ya('o '+o);await J.duerme(260)}await J.di('¡Buuu! ¿Te asusté?');J.ya('o 0 0 0 0')}},
+  {n:'Súper fuerte',e:'💪',min:3,f:async J=>{J.cara('Enojado');for(const p of[100,0,100,0]){J.ya('n 196 200');await J.haz(pct(p,1000))}await J.haz(pct(50));await J.di('¡Soy muy fuerte!')}},
+  {n:'Cohete',e:'🚀',min:6,f:async J=>{for(const n of['3','2','1']){J.ya('t '+n);await J.di(n,false);await J.duerme(300)}J.cara('Estrella');J.ya('m 200 90 300 90 400 90 500 90 600 90 800 90 1000 90 1200 300');await J.haz(giro(360,320),20000);await J.di('¡Despegamos!')}},
+  {n:'Robot loco',e:'🤪',min:10,f:async J=>{for(let i=0;i<8;i++){J.cara(azar(Object.keys(CARAS)));J.ya('l '+azar(Object.values(TINTE)));J.ya(trino(3));await J.haz(pct(azar([15,40,65,90]),1000))}await J.haz(pct(50));J.cara('Feliz');await J.di('¡Bip, bup, bap! Ya estoy bien.')}},
+  {n:'Canción de cumpleaños',e:'🎂',min:15,f:async J=>{J.cara('Corazón');for(const[i,l]of CUMPLE.entries()){J.ya(pct(i%2?75:25,500));await J.haz(l)}await J.haz(pct(50));await J.di('¡Que cumplas muchos más!')}},
+  {n:'Gran maestro',e:'🏆',min:20,f:async J=>{J.cara('Estrella');J.ya(FIESTA);await J.haz(giro(720,320),35000);await J.haz('b '+azar(Object.keys(BAILES)),90000);await J.di('¡Soy el gran maestro de los robots!')}}
+];
+const tengo=t=>PERFIL.estrellas>=(t.min||0),siguienteTruco=()=>TRUCOS.find(t=>!tengo(t));
+// Regresa el truco nuevo, si con estas estrellas se ganó uno.
+function gana(n=1){const antes=siguienteTruco();PERFIL.estrellas+=n;guardaPerfil();return antes&&tengo(antes)?antes:null}
+function pintaEstrellas(){const s=siguienteTruco(),f=s?s.min-PERFIL.estrellas:0;$('#estrellas').textContent=`⭐ ${PERFIL.estrellas}`+(s?` · ${f===1?'Falta 1':'Faltan '+f} para un truco nuevo`:' · ¡Ya tienes todos los trucos!')}
+
+/* ================= Mensajes con tu voz (se guardan solo en este teléfono) ================= */
+const caja=(modo,f)=>new Promise((si,no)=>{
+  const a=indexedDB.open('charlie',1);a.onupgradeneeded=()=>a.result.createObjectStore('voces');a.onerror=()=>no(a.error);
+  a.onsuccess=()=>{const t=a.result.transaction('voces',modo),r=f(t.objectStore('voces'));t.oncomplete=()=>{a.result.close();si(r.result)};t.onerror=t.onabort=()=>{a.result.close();no(t.error||new Error('sin espacio'))}};
+});
+async function mensajes(J){
+  $('#dice').textContent='Graba tu voz y yo la digo.';
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||!window.MediaRecorder||!window.indexedDB){
+    await J.di('Este navegador no me deja grabar voces. Puedes usar Haz que hable.');await J.elige([['ok','Entendido']]);return}
+  const SUG=['¡Feliz cumpleaños!','Te quiero mucho','¡A comer!','¡A dormir!','¡Muy bien hecho!','Sorpresa'],lista=el('div',{class:'g'});J.caja.append(lista,el('p',{class:'nota'},'Cada mensaje dura hasta 10 segundos y se queda solo en este teléfono.'));
+  let suena=null,graba=null,pista=null;
+  const apaga=()=>{if(graba&&graba.state!=='inactive')graba.stop();if(pista)pista.getTracks().forEach(x=>x.stop());pista=null;if(suena)suena.pause();suena=null};
+  const pinta=async()=>{
+    const hay=[];for(let i=0;i<SUG.length;i++)hay.push(await caja('readonly',s=>s.get(i)).catch(()=>null));
+    lista.replaceChildren(...SUG.map((n,i)=>{
+      const g=el('button',{'aria-label':'Grabar '+n},hay[i]?'● Cambiar':'● Grabar');
+      g.onclick=async()=>{
+        if(graba){if(graba.state!=='inactive')graba.stop();return}
+        apaga();callate();
+        try{
+          pista=await navigator.mediaDevices.getUserMedia({audio:true});if(!J.sigue())return apaga();
+          const p=[],r=graba=new MediaRecorder(pista);g.textContent='■ Listo';g.style.background='#ffb3b3';$('#dice').textContent='Te escucho… habla ahora.';J.cara('Sorpresa');
+          r.ondataavailable=e=>{if(e.data.size)p.push(e.data)};
+          r.onstop=async()=>{graba=null;if(pista)pista.getTracks().forEach(x=>x.stop());pista=null;
+            try{const b=new Blob(p,{type:r.mimeType||'audio/mp4'}),d=await b.arrayBuffer();if(d.byteLength)await caja('readwrite',s=>s.put({d,tipo:b.type},i));if(J.sigue())$('#dice').textContent='¡Guardado! Toca ▶ para que yo lo diga.'}catch(_){$('#dice').textContent='No pude guardarlo en este teléfono.'}
+            if(J.sigue())pinta()};
+          r.start();setTimeout(()=>{if(r.state!=='inactive')r.stop()},10000);
+        }catch(_){graba=null;apaga();$('#dice').textContent='No tengo permiso para usar el micrófono.';pinta()}
+      };
+      return el('div',{class:'fila'},el('button',{style:'flex:1;text-align:left',disabled:!hay[i],onclick:()=>{
+        if(graba)return;if(suena)suena.pause();callate();
+        const u=URL.createObjectURL(new Blob([hay[i].d],{type:hay[i].tipo})),a=suena=new Audio(u);a.onended=a.onerror=()=>{URL.revokeObjectURL(u);if(suena===a)suena=null};
+        a.play().catch(()=>{if(suena===a)suena=null;$('#dice').textContent='No pude reproducirlo.'});$('#dice').textContent=n;
+      }},'▶ '+n),g);
+    }));
+  };
+  try{await pinta();for(let k=0;;){if(suena){J.cara(BOCAS[++k%3]);await J.duerme(150);if(!suena)J.cara('Feliz')}else await J.duerme(60)}}finally{apaga()}
+}
+
+/* ================= Tarjetas de colores ================= */
+const TARJETAS={rojo:['🔴','Baila'],azul:['🔵','Cuenta un chiste'],amarillo:['🟡','Hace un truco'],verde:['🟢','Sale a explorar'],blanco:['⚪','Sorpresa']};
+let tarjetaVista=null;                                  // color con el que empieza, si lo vio mientras descansaba
+async function tarjetas(J){
+  let c=tarjetaVista;tarjetaVista=null;await J.haz(pct(50));
+  J.caja.append(el('div',{class:'g'},...Object.entries(TARJETAS).map(([k,[e,n]])=>el('button',{style:'text-align:left',onclick:()=>c=k},`${e} ${k[0].toUpperCase()+k.slice(1)}: ${n}`))),
+    el('p',{class:'nota'},'Acerca algo de ese color a la luz blanca de su mano, o toca la tarjeta.'));
+  if(!c)await J.di('Enséñame un color. Pégalo a la luz blanca de mi mano y mira lo que hago.');
+  for(let visto=['nada',0];;){
+    if(S.color!==visto[0])visto=[S.color,Date.now()];
+    if(!c&&TARJETAS[S.color]&&Date.now()-visto[1]>500)c=S.color;
+    if(!c){await J.duerme(60);continue}
+    const k=c;c=null;J.ya('l '+TINTE[k]);J.ya(BIEN);await J.di(`¡${k[0].toUpperCase()+k.slice(1)}!`);
+    if(k==='rojo')await J.haz('b '+azar(Object.keys(BAILES)),90000);
+    else if(k==='azul'){const[a,b]=azar(CHISTES);await J.di(a);J.cara('Guiño');await J.duerme(800);await J.di(b);J.ya('m 784 80 880 80 784 80 880 160')}
+    else if(k==='amarillo')await azar(TRUCOS.filter(tengo)).f(J);
+    else if(k==='verde')await explora(J);
+    else{J.ya(FIESTA);await J.di(azar([`¡${amigo()}, eres increíble!`,'¡Abrazo de robot!','¡Sorpresa! Te quiero mucho.']));await festeja(J)}
+    c=null;visto=['nada',Date.now()];await J.haz(pct(50));J.cara('Feliz');$('#dice').textContent='¿Otro color?';await J.duerme(1500);
+  }
+}
+
+Object.assign(JUEGOS,{
+  tarjetas:{e:'🌈',n:'Tarjetas de colores',f:tarjetas},
+  trucos:{e:'🏅',n:'Mis trucos',f:async J=>{
+    await J.di(siguienteTruco()?'Estos son mis trucos. Juega conmigo para ganar más.':'¡Ya sé todos los trucos! ¿Cuál quieres ver?');let t=null;
+    J.caja.append(el('div',{class:'g g2'},...TRUCOS.map(x=>el('button',{disabled:!tengo(x),onclick:()=>t=x},tengo(x)?`${x.e} ${x.n}`:`🔒 ${x.min} estrellas`))));
+    for(;;){while(!t)await J.duerme(40);const x=t;t=null;await x.f(J);t=null;J.cara('Feliz')}}},
+  mensajes:{e:'🎙️',n:'Mensajes con tu voz',f:mensajes}
+});
+agregaCartas(['tarjetas','trucos','mensajes']);
+
+/* ================= Charlie parece vivo cuando nadie juega ================= */
+const VIDA={dormido:false,ocupado:false,cerca:0,color:['nada',0],parpadeo:0,mira:0,pausa:0,caido:0,bostezo:false};
+const quieta=o=>{S.solo=true;try{linea('0 '+o).catch(()=>{})}finally{S.solo=false}};     // no cuenta como que alguien juega
+const OJOS=['Feliz','Sorpresa','Triste','Enojado','Guiño'].map(n=>CARAS[n]);
+const libreVida=()=>V.vivo!==false&&!grabando&&pulso&&!corriendo&&!document.body.classList.contains('ocupado')&&$('#hoja').hidden&&(!$('#p-jugar').hidden||!$('#p-juegos').hidden)&&document.visibilityState==='visible';
+async function reacciona(f){
+  if(VIDA.ocupado)return;VIDA.ocupado=true;const sigue=()=>libreVida();
+  if(VIDA.dormido){VIDA.dormido=false;VIDA.bostezo=false;quieta('l '+TINTE[PERFIL.color||'amarillo'])}
+  try{await f(t=>habla(t,sigue),o=>sigue()?haz(o):null)}catch(_){}
+  VIDA.ocupado=false;S.uso=Date.now();VIDA.pausa=Date.now()+6000;S.sacT=S.btnT=0;VIDA.cerca=0;VIDA.color=['nada',0];
+}
+setInterval(()=>{
+  if(!libreVida()){VIDA.dormido=VIDA.bostezo=false;S.uso=Date.now();VIDA.pausa=Date.now()+3000;return}
+  if(VIDA.ocupado)return;
+  const a=Date.now(),solo=a-(S.uso||0);if(solo<4000||a<VIDA.pausa)return;
+  // Lo que siente
+  if(S.derecho<50){if(++VIDA.caido===5)reacciona(async di=>{quieta('c '+CARAS.Triste);await di('¡Ay, me caí! ¿Me levantas?')});return}
+  if(VIDA.caido>=5&&S.derecho>85){VIDA.caido=0;return reacciona(async(di)=>{quieta('c '+CARAS.Feliz);await di('¡Gracias por levantarme!')})}
+  if(VIDA.caido<5)VIDA.caido=0;
+  if(reciente('sacT'))return reacciona(async(di,h)=>{quieta('c '+CARAS.Sorpresa);await h('m 900 80 700 80 500 80 350 200');await di(azar(['¡Uy, todo me da vueltas!','¡Me mareo! Je, je.','¡Qué terremoto!']));await h('p 50 500')});
+  if(reciente('btnT'))return reacciona(async(di,h)=>{h('m 880 70 988 70 880 70 988 70 1175 150');await di(azar(['¡Ji, ji, ji! ¡Cosquillas!','¡Eso me gusta!','¡Hola! Aquí estoy.']))});
+  if(S.color!==VIDA.color[0])VIDA.color=[S.color,a];
+  if(TARJETAS[S.color]&&S.color!=='blanco'&&a-VIDA.color[1]>700){tarjetaVista=S.color;return void juega('tarjetas')}
+  VIDA.cerca=S.dist>0&&S.dist<85&&a-VIDA.mira>1800?VIDA.cerca+1:0;
+  if(VIDA.cerca>=4){const d=VIDA.dormido;return reacciona(async(di,h)=>{quieta('c '+CARAS[d?'Sorpresa':'Feliz']);h(trino(4));await di(d?`¡Oh! ¡Buenos días, ${amigo()}!`:azar([`¡Hola, ${amigo()}! ¿Jugamos?`,'¡Chócala!','¡Qué mano tan bonita!']));await h('p 75 800');await h('p 50 800')})}
+  // Lo que hace solo
+  if(VIDA.dormido)return;
+  if(solo>120000){VIDA.dormido=true;quieta('c '+CARAS.Dormido);quieta('l 230 100 15');quieta('m 262 500 0 200 220 600');return}
+  if(solo>90000&&!VIDA.bostezo){VIDA.bostezo=true;quieta('c '+CARAS.Sorpresa);quieta('m 500 250 420 250 330 500');setTimeout(()=>{if(libreVida()&&!VIDA.dormido)quieta('c '+CARAS.Feliz)},1300);return}
+  if(a>VIDA.parpadeo&&OJOS.includes(S.cara)){VIDA.parpadeo=a+2500+Math.random()*4000;const c=S.cara;quieta('c 0000099099'+c.slice(10));setTimeout(()=>{if(libreVida()&&S.cara===c)quieta('c '+c)},170)}
+  if(solo>9000&&a>VIDA.mira+12000+Math.random()*9000){VIDA.mira=a;quieta(pct(azar([30,40,60,70]),260));setTimeout(()=>{if(libreVida()&&!VIDA.ocupado&&Date.now()-S.uso>4000){VIDA.mira=Date.now();quieta(pct(50,260))}},1700)}
+},250);
+addEventListener('pointerdown',()=>{S.uso=Date.now();if(VIDA.dormido&&pulso){VIDA.dormido=VIDA.bostezo=false;quieta('c '+CARAS.Feliz);quieta('l '+TINTE[PERFIL.color||'amarillo'])}},true);
+
+/* ================= Manejar inclinando el teléfono ================= */
+// El dedo en la palanca es el freno de seguridad: al soltarla, Charlie se detiene.
+const VOLANTE={on:false,b:null,g:null,cero:null};
+function inclinado(e){if(e.beta==null)return;VOLANTE.b=e.beta;VOLANTE.g=e.gamma}
+function volante(){                                    // regresa [x, y] entre -1 y 1, según cuánto cambió desde que puso el dedo
+  if(VOLANTE.b==null)return[0,0];
+  VOLANTE.cero=VOLANTE.cero||[VOLANTE.b,VOLANTE.g];
+  const b=VOLANTE.b-VOLANTE.cero[0],g=VOLANTE.g-VOLANTE.cero[1],r=((screen.orientation&&screen.orientation.angle)??window.orientation??0);
+  const[x,y]=r===90?[b,g]:r===270||r===-90?[-b,-g]:[g,-b],z=n=>{n=Math.max(-1,Math.min(1,n/25));return Math.abs(n)<.2?0:n};
+  return[z(x),z(y)];
+}
+function ponVolante(si){VOLANTE.on=si;VOLANTE.b=VOLANTE.cero=null;$('#volante').setAttribute('aria-pressed',si);removeEventListener('deviceorientation',inclinado);if(si)addEventListener('deviceorientation',inclinado)}
+$('#volante').onclick=async()=>{
+  if(VOLANTE.on)return ponVolante(false);
+  try{if(window.DeviceOrientationEvent&&DeviceOrientationEvent.requestPermission&&await DeviceOrientationEvent.requestPermission()!=='granted')return aviso('Para usar el volante, permite el acceso al movimiento del teléfono.')}
+  catch(_){return aviso('Este navegador no deja usar el movimiento del teléfono.')}
+  ponVolante(true);setTimeout(()=>{if(VOLANTE.on)aviso('')},7000);aviso('Deja el dedo en la palanca amarilla e inclina el teléfono para manejar. Al soltar, Charlie se detiene.');
+  setTimeout(()=>{if(VOLANTE.on&&VOLANTE.b==null){ponVolante(false);aviso('Este teléfono no avisa cuando lo inclinas. Usa la palanca con el dedo.')}},1500);
+};
+
+/* ================= Datos del niño ================= */
+$('#v-mes').append(...['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'].map((m,i)=>el('option',{value:i+1},m)));
+$('#v-dia').append(...Array.from({length:31},(_,i)=>el('option',{value:i+1},String(i+1))));
+$('#v-color').append(...COLORES.map(c=>el('option',{value:c},c[0].toUpperCase()+c.slice(1))));
+for(const[k,i]of[['dia','#v-dia'],['mes','#v-mes'],['color','#v-color']]){$(i).value=PERFIL[k];$(i).onchange=()=>{PERFIL[k]=$(i).value;guardaPerfil();if(k==='color'&&pulso&&PERFIL.color)haz('l '+TINTE[PERFIL.color])}}
+for(const[k,i]of[['lee','#v-lee'],['vivo','#v-vivo']]){$(i).checked=V[k]!==false;$(i).onchange=()=>{V[k]=$(i).checked;guarda('voz',V)}}
+pintaEstrellas();
 
 </script></body></html>

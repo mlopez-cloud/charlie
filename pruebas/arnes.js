@@ -3,7 +3,7 @@
 const {chromium}=require('playwright-core'),cp=require('child_process'),path=require('path');
 exports.abre=async({fisica=null,guardado={},hash='',mudo=false,vista={width:390,height:780}}={})=>{
   const real=!!process.env.REAL,R={real,fisica,dist:2000,color:'nada',sac:0,btn:'-',derecho:100,ord:[],dicho:[],errs:[],mal:0,rapido:!real};
-  const nav=await chromium.launch({channel:'msedge'}),pg=R.pg=await nav.newPage({viewport:vista,hasTouch:true});pg.setDefaultTimeout(6000);
+  const nav=await chromium.launch({channel:'msedge',args:['--use-fake-ui-for-media-stream','--use-fake-device-for-media-stream','--autoplay-policy=no-user-gesture-required']}),pg=R.pg=await nav.newPage({viewport:vista,hasTouch:true});pg.setDefaultTimeout(6000);
   pg.on('crash',()=>console.log('PAGINA CAIDA tras',R.ord.length,'ordenes; ultima frase:',R.dicho[R.dicho.length-1]));pg.on('pageerror',e=>R.errs.push(e.message));pg.on('console',m=>m.type()==='error'&&R.errs.push(m.text()));
   const avisa=b=>pg.evaluate(b=>{window.__ev&&window.__ev(b)},b).catch(()=>{});let manda,suelta=()=>{},reloj;
   const await_v=require('fs').readFileSync(path.resolve(__dirname,'../index.html'),'utf8').match(/VERSION='(\w+)'/)[1];

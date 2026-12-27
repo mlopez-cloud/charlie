@@ -14,8 +14,9 @@ addEventListener('pointerup',despiertaVoz,{once:true});
 const trino=(n=6)=>'m '+Array.from({length:n},()=>(500+Math.random()*1300|0)+' '+(50+Math.random()*80|0)).join(' ');
 // Dice algo. Termina cuando acaba de hablar, o antes si se detiene el juego.
 let hablando=null,sinVoz=0;                            // sinVoz: veces seguidas que el teléfono no habló
-async function habla(t,sigue=()=>true,boca=true){
-  $('#dice').textContent=t;
+let ultimaFrase='',releer=null;
+async function habla(t,sigue=()=>true,boca=true,muestra=true){
+  if(muestra){$('#dice').textContent=t;ultimaFrase=t}
   let acabo=false,empezo=false,u=null;
   if(V.voz!=='pitidos'&&sinVoz<2&&'speechSynthesis'in window){
     try{
@@ -43,7 +44,7 @@ const pct=(p,v=900)=>`p ${p} ${v}`;
 const giro=(g,v=200)=>`q ${Math.round(g)} ${v} ${A.gir?-1:1}`;
 async function juega(k){
   if(!pulso)return aviso('Primero toca Conectar.');
-  despiertaVoz();corta();aviso('');
+  despiertaVoz();corta();aviso('');pestana('juegos');
   const yo=++turno;corriendo=true;
   const caja=$('#jx');caja.replaceChildren();$('#dice').textContent='…';rostro(CARAS.Feliz);
   $('#menu').hidden=true;$('#jugando').hidden=false;$('#jnom').textContent=JUEGOS[k].n;scrollTo(0,0);
@@ -55,18 +56,32 @@ async function juega(k){
     ya:o=>{if(yo===turno)pide(o).catch(()=>{})},
     cara:n=>{if(yo===turno)linea('0 c '+(CARAS[n]||n)).catch(()=>{})},
     // Muestra botones y espera a que toquen uno. Con ms, regresa null si se acaba el tiempo.
-    elige:async(ops,ms=0)=>{
+    elige:async(ops,ms=0,leer=true)=>{
       let r;const c=el('div',{class:'g g2 ops'},...ops.map(([v,t,col])=>el('button',{style:col?`background:${col}`:false,onclick:()=>r=v},t)));
       caja.append(c);c.scrollIntoView({block:'center',behavior:'smooth'});const f=Date.now()+ms;
-      try{while(r===undefined){vivo();if(ms&&Date.now()>f)return null;await espera(30)}return r}finally{c.remove()}
+      // Lee las opciones en voz alta, para quien todavía no lee.
+      const dilas=async()=>{for(const[i,o]of ops.entries()){const b=c.children[i],va=()=>yo===turno&&r===undefined;if(!va())return;b.classList.add('leo');await habla(o[1],va,true,false);b.classList.remove('leo')}};
+      if(leer&&!ms&&V.lee!==false&&V.voz!=='pitidos'&&sinVoz<2)dilas();
+      releer=dilas;
+      try{while(r===undefined){vivo();if(ms&&Date.now()>f)return null;await espera(30)}return r}finally{c.remove();releer=null}
     },
     marcador:t=>{let m=caja.querySelector('.marca');if(!m)caja.prepend(m=el('p',{class:'marca'}));m.textContent=t}};
-  try{await JUEGOS[k].f(J);if(yo===turno){hechos[k]=1;guarda('hechos',hechos);marcaHechos();cierraJuego()}}
+  inicioJuego=Date.now();
+  try{
+    if(V.lee!==false&&!tarjetaVista)await J.di(JUEGOS[k].n+'.');
+    await JUEGOS[k].f(J);
+    if(yo===turno){
+      hechos[k]=1;guarda('hechos',hechos);marcaHechos();const t=gana();inicioJuego=0;
+      if(t){J.ya(FIESTA);J.cara('Estrella');await J.di(`¡Ganaste un truco nuevo: ${t.n}! Búscalo en Mis trucos.`)}
+      cierraJuego();
+    }}
   catch(e){if(yo===turno){cierraJuego();if(pulso)haz('s');aviso('El juego se detuvo: '+e.message+'.')}}
 }
 function cierraJuego(){detenProg()}
+let inicioJuego=0;
 function finJuego(){callate();$('#menu').hidden=false;$('#jugando').hidden=true}
-$('#jfin').onclick=()=>{const p=pulso;detenProg();if(p)haz('s').then(()=>pulso&&haz(pct(50)))};
+$('#otravez').onclick=async()=>{const yo=turno;await habla(ultimaFrase,()=>yo===turno);if(releer&&yo===turno)releer()};
+$('#jfin').onclick=()=>{if(inicioJuego&&Date.now()-inicioJuego>45000)gana();inicioJuego=0;const p=pulso;detenProg();if(p)haz('s').then(()=>pulso&&haz(pct(50)))};
 const FIESTA='m 523 90 659 90 784 90 1047 250',ERROR='m 330 180 262 320',BIEN='m 784 90 1047 160';
 async function festeja(J){J.ya(FIESTA);J.cara('Estrella');J.ya('o 100 100 100 100');await J.haz(pct(100));await J.haz(pct(0));await J.haz(pct(50));J.ya('o 0 0 0 0')}
 
@@ -192,7 +207,7 @@ const JUEGOS={
   ppt:{e:'✊',n:'Piedra, papel o tijera',f:async J=>{
     let yo=0,tu=0;const gana={piedra:'tijera',papel:'piedra',tijera:'papel'};await J.di('Juguemos piedra, papel o tijera. Gana quien llegue a tres.');
     while(yo<3&&tu<3){
-      J.marcador(`${amigo()}: ${tu} · Charlie: ${yo}`);const r=await J.elige(Object.keys(PPT).map(k=>[k,PPT[k][0]+' '+k]));
+      J.marcador(`${amigo()}: ${tu} · Charlie: ${yo}`);const r=await J.elige(Object.keys(PPT).map(k=>[k,PPT[k][0]+' '+k]),0,false);
       J.ya('p 100 1000');J.ya('m 523 200 0 100 523 200 0 100 784 300');await J.duerme(900);
       const m=azar(Object.keys(PPT));J.cara(PPT[m][1]);J.ya('p 50 1000');$('#dice').textContent=PPT[m][0]+' '+m;await J.duerme(1100);
       if(m===r)await J.di(`Los dos sacamos ${m}. ¡Empate!`);
@@ -431,10 +446,10 @@ async function mascota(J){
 }
 
 /* ================= Pantalla de juegos ================= */
-$('#menu .cartas').append(...Object.entries(JUEGOS).map(([k,j])=>el('button',{class:'carta','data-j':k,onclick:()=>juega(k)},el('span',{'aria-hidden':'true'},j.e),j.n)));
+const agregaCartas=l=>{$('#menu .cartas').append(...l.map(k=>el('button',{class:'carta','data-j':k,onclick:()=>juega(k)},el('span',{'aria-hidden':'true'},JUEGOS[k].e),JUEGOS[k].n)));marcaHechos()};
 const hechos=Object.assign({},lee('hechos',{}));
 function marcaHechos(){for(const b of $$('.carta'))b.classList.toggle('hecha',!!hechos[b.dataset.j])}
-marcaHechos();
+agregaCartas(Object.keys(JUEGOS));
 $('#v-nombre').value=V.nombre;$('#v-nombre').oninput=()=>{V.nombre=$('#v-nombre').value.trim();guarda('voz',V)};
 $('#v-voz').value=V.voz;$('#v-voz').onchange=()=>{V.voz=$('#v-voz').value;sinVoz=0;guarda('voz',V);habla('¡Hola! Así suena mi voz.')};
 
