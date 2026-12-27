@@ -68,6 +68,7 @@ nav{gap:2px;padding-left:4px;padding-right:4px}nav button{min-width:0;font-size:
 .simon{min-height:120px!important;filter:saturate(.75) brightness(.82);border:6px solid transparent;border-radius:22px;touch-action:none}.simon.on,.simon:active{filter:brightness(1.12) saturate(1.3);border-color:var(--tinta)}
 .carta.hecha::after{content:"⭐";position:absolute;top:4px;right:6px;font-size:15px}.carta{position:relative}
 .teclas{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.teclas button{min-height:84px;font-size:17px;border-radius:16px;touch-action:none}#pentagrama{min-height:44px;font-size:17px;text-align:center;overflow-wrap:anywhere}
+body.ocupado main,body.ocupado nav{pointer-events:none;opacity:.45}
 body.nino nav button:not([data-p=jugar]):not([data-p=juegos]){display:none}body.nino .adulto{display:none}
 #cinta{display:flex;gap:8px}#cinta button{min-width:126px;background:#33415f;color:#fff!important}#graba[aria-pressed=true]{background:var(--rojo)!important}
 @media (orientation:landscape) and (max-height:520px){body.juega{padding-bottom:0}body.juega nav{display:none}body.juega main{max-width:none;padding:8px calc(10px + env(safe-area-inset-right)) 8px calc(10px + env(safe-area-inset-left))}

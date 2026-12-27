@@ -57,11 +57,16 @@ function recibe(l){
   if(p[0]==='f'){const x=pend.get(+p[1]);if(x)x.si()}
   else if(p[0]==='T')sensores(p);
   else if(p[0]==='listo'){if(listo)listo(p)}
-  else if(p[0]==='ladeado'){detenProg();aviso('Charlie se detuvo porque se estaba ladeando. Enderézalo.')}
-  else if(p[0]==='error')aviso(l.includes('cable')?'Se soltó un cable de Charlie. Conéctalo y vuelve a tocar Conectar.':'Charlie no entendió una orden.');
+  else if(p[0]==='ladeado'){detenProg();if(pulso)haz('s');aviso('Charlie se detuvo porque está ladeado. Ponlo derecho. Si ya lo está, apaga y prende a Charlie, y vuelve a conectarlo.')}
+  else if(p[0]==='error'){
+    if(l.includes('cable')){perdido();aviso('Se soltó un cable de Charlie. Conéctalo y vuelve a tocar Conectar.')}
+    else aviso('Charlie no entendió una orden.');
+  }
   else if(l.includes('Error'))aviso('Falla en Charlie: '+l);
 }
+const ocupa=si=>document.body.classList.toggle('ocupado',si);   // mientras se conecta, nada más responde
 function limpia(){
+  ocupa(false);
   paraCinta();
   clearInterval(pulso);pulso=null;canal=null;S.pila='';$('#pila').textContent='';detenProg();
   for(const x of [...pend.values()])x.no(new Error('sin conexión'));
@@ -83,7 +88,7 @@ $('#con').onclick=async()=>{
   catch(_){$('#con').disabled=false;return aviso('No elegiste a Charlie. Si no aparece, presiona una vez su botón del centro y toca Conectar otra vez.')}
   try{
     if(aparato!==d)d.addEventListener('gattserverdisconnected',()=>{if(aparato===d)perdido()});
-    aparato=d;estado('Conectando…');
+    aparato=d;ocupa(true);estado('Conectando…');
     const g=await Promise.race([d.gatt.connect(),espera(conocido?7000:20000).then(()=>{throw new Error('no lo encontré cerca')})]);
     canal=await(await g.getPrimaryService(SERV)).getCharacteristic(CANAL);
     canal.addEventListener('characteristicvaluechanged',llega);
@@ -108,7 +113,7 @@ $('#con').onclick=async()=>{
     pulso=setInterval(()=>Date.now()-S.t>4500?perdido():linea('P').catch(()=>{}),1000);
     await linea('P');await configura();await pide('v '+$('#vol').value);
     estado('Acomodando los brazos…');await topes();
-    $('#con').hidden=true;$('#con').disabled=false;$('#alto').hidden=false;estado('Conectado');
+    ocupa(false);$('#con').hidden=true;$('#con').disabled=false;$('#alto').hidden=false;estado('Conectado');
     despierta();
     if(V.nombre)habla(`¡Hola, ${V.nombre}!`,()=>!corriendo);
     const f=[];
@@ -152,7 +157,7 @@ for(const b of $$('[data-w]')){
   b.onpointerdown=e=>{
     e.preventDefault();if(r)return;
     if(!pulso)return aviso('Primero toca Conectar.');
-    detenProg();try{b.setPointerCapture(e.pointerId)}catch(_){}
+    corta();try{b.setPointerCapture(e.pointerId)}catch(_){}
     paso();r=setInterval(()=>pulso?paso():suelta(),250);
   };
   b.onpointerup=b.onpointercancel=b.onlostpointercapture=suelta;
@@ -161,21 +166,22 @@ for(const b of $$('[data-w]')){
 /* ---------- Jugar ---------- */
 // Mientras se sostiene, repite la orden. Cada una dura poco: si algo falla, Charlie se detiene solo.
 function sostiene(arranca,orden,alto){
-  let activo=false;
+  let activo=0,vez=0;                                  // cada toque lleva su número: un toque nuevo termina el ciclo anterior
   return{si:async()=>{
     if(activo)return;
     if(!pulso){aviso('Primero toca Conectar.');return}
-    activo=true;arranca&&arranca();
-    try{while(activo&&pulso){const o=orden();graba(o);await linea('0 '+o);await espera(90)}}catch(_){}
-    activo=false;graba(alto);if(pulso)linea('0 '+alto).catch(()=>{});
-  },no:()=>{activo=false}};
+    const yo=activo=++vez;arranca&&arranca();
+    try{while(activo===yo&&pulso){const o=orden();graba(o);await linea('0 '+o);await espera(90)}}catch(_){}
+    if(activo&&activo!==yo)return;
+    activo=0;graba(alto);if(pulso)linea('0 '+alto).catch(()=>{});
+  },no:()=>{activo=0}};
 }
 let jv=30,jx=0,jy=0,bailando=false,ojosOn=false,jb=0,js=0;
 for(const b of $$('#jvel button'))b.onclick=()=>{jv=+b.dataset.v;$$('#jvel button').forEach(x=>x.setAttribute('aria-pressed',x===b))};
 {
   const caja=$('#palanca'),bola=$('#bola');let dedo=null;
   const lim=x=>Math.max(-1,Math.min(1,x));
-  const m=sostiene(detenProg,()=>{const g=A.gir?-1:1;return`w ${Math.round(lim(jy-jx*g*.7)*jv*8)} ${Math.round(lim(jy+jx*g*.7)*jv*8)} 500`},'w 0 0 0');
+  const m=sostiene(corta,()=>{const g=A.gir?-1:1;return`w ${Math.round(lim(jy-jx*g*.7)*jv*8)} ${Math.round(lim(jy+jx*g*.7)*jv*8)} 500`},'w 0 0 0');
   const lleva=e=>{
     const r=caja.getBoundingClientRect(),R=r.width*.36;
     let x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2;const h=Math.hypot(x,y);
@@ -189,7 +195,7 @@ for(const b of $$('#jvel button'))b.onclick=()=>{jv=+b.dataset.v;$$('#jvel butto
   caja.onpointerup=caja.onpointercancel=caja.onlostpointercapture=suelta;
 }
 for(const b of $$('[data-a]')){
-  const m=sostiene(detenProg,()=>`a ${b.dataset.a*(jv>30?700:400)} 500`,'a 0 0');
+  const m=sostiene(corta,()=>`a ${b.dataset.a*(jv>30?700:400)} 500`,'a 0 0');
   b.onpointerdown=e=>{e.preventDefault();try{b.setPointerCapture(e.pointerId)}catch(_){}m.si()};
   b.onpointerup=b.onpointercancel=b.onlostpointercapture=m.no;
 }
@@ -197,14 +203,15 @@ $('#p-jugar').oncontextmenu=e=>e.preventDefault();
 // Los botones responden al tocar, aunque otro dedo esté en la palanca.
 const toca=(id,f)=>{const b=$(id);b.onpointerdown=e=>{e.preventDefault();b.dataset.ya=1;f()};b.onclick=()=>{if(b.dataset.ya)delete b.dataset.ya;else f()}};
 toca('#jbaila',async()=>{
-  detenProg();if(bailando)return haz('s');
+  if(bailando){detenProg();return haz('s')}
+  corta();
   bailando=true;await haz('b '+Object.keys(BAILES)[jb++%3],90000);bailando=false;
 });
-toca('#jsaluda',async()=>{detenProg();haz('c '+CARAS.Feliz);haz('n 784 250');const yo=turno;for(const g of[100,65,100,65,50]){if(yo!==turno)return;try{await pide(`p ${g} 900`)}catch(_){return}}});
+toca('#jsaluda',async()=>{corta();haz('c '+CARAS.Feliz);haz('n 784 250');const yo=turno;for(const g of[100,65,100,65,50]){if(yo!==turno)return;try{await pide(`p ${g} 900`)}catch(_){return}}});
 toca('#jluz',()=>{ojosOn=!ojosOn;haz('o '+(ojosOn?'100 100 100 100':'0 0 0 0'));haz(`l ${Math.random()*360|0} 100 100`)});
 toca('#jsuena',async()=>{for(const n of[[523,659,784],[784,523],[1047,880,1047],[330,262]][js++%4])await haz(`n ${n} 130`)});
 
-const botones=(sel,f)=>$$(sel).forEach(b=>b.onclick=()=>{detenProg();f(b)});
+const botones=(sel,f)=>$$(sel).forEach(b=>b.onclick=()=>{corta();f(b)});
 botones('[data-pz]',b=>haz(`p ${b.dataset.pz} 700`));
 botones('[data-b]',b=>haz('b '+b.dataset.b,90000));
 botones('[data-o]',b=>haz('o '+b.dataset.o));
@@ -328,7 +335,7 @@ function campo(b,k,f){
   const c=el('div',{class:'punto'});rejilla(c,v[k],pon);return c;
 }
 function bloque(b,l){
-  const t=T[b.t],i=l.indexOf(b),d=el('div',{class:'bl '+t.c}),listoya=()=>{detenProg();cambia();pinta()};
+  const t=T[b.t],i=l.indexOf(b),d=el('div',{class:'bl '+t.c}),listoya=()=>{corta();cambia();pinta()};
   vistas.set(b,d);
   const mueve=n=>{l.splice(i,1);l.splice(i+n,0,b);listoya()};
   d.append(el('div',{class:'cab'},el('strong',{},t.n),
@@ -349,13 +356,13 @@ $('#hoja').onclick=e=>{if(e.target===$('#hoja'))cierra()};
 document.addEventListener('keydown',e=>{if(e.key==='Escape')cierra()});
 function elige(l){
   hoja(...Object.entries(CATS).flatMap(([c,n])=>[el('h2',{},n),el('div',{class:'g g2'},
-    ...Object.entries(T).filter(([,t])=>t.c===c).map(([k,t])=>el('button',{class:c,onclick:()=>{detenProg();l.push(nuevo(k));cambia();cierra();pinta()}},k==='si'?'Si… (condición)':t.n)))]));
+    ...Object.entries(T).filter(([,t])=>t.c===c).map(([k,t])=>el('button',{class:c,onclick:()=>{corta();l.push(nuevo(k));cambia();cierra();pinta()}},k==='si'?'Si… (condición)':t.n)))]));
 }
 function programas(nota=''){
   const g=lee('programas',{}),nombres=Object.keys(g);
   const i=el('input',{class:'txt',maxlength:40,value:nombre,placeholder:'Nombre del programa','aria-label':'Nombre del programa'});
   const m=el('p',{class:'nota',role:'status'},nota);
-  const carga=(n,p)=>{detenProg();prog=revisa(copia(p));nombre=n;abierto=null;cambia();pinta();cierra()};
+  const carga=(n,p)=>{corta();prog=revisa(copia(p));nombre=n;abierto=null;cambia();pinta();cierra()};
   const salva=()=>{
     const n=i.value.trim();if(!n){m.textContent='Escribe un nombre.';return}
     g[n]=prog;if(!guarda('programas',g)){m.textContent='Este teléfono no permitió guardarlo.';return}
@@ -381,10 +388,12 @@ $('#progs').onclick=()=>programas();
 let turno=0,corriendo=false;
 function apagaMarca(){$$('.activo').forEach(x=>x.classList.remove('activo'))}
 function detenProg(){turno++;if(!corriendo)return;corriendo=false;$('#corre').textContent='▶ Ejecutar';apagaMarca();finJuego()}
+// Lo mismo, y además Charlie suelta lo que estaba haciendo.
+function corta(){const c=corriendo;detenProg();if(c&&pulso)haz('s')}
 const cumple=v=>({cerca:S.dist>=0&&S.dist<v.cm*10,lejos:S.dist>=v.cm*10,color:S.color===v.col,ladeado:S.derecho<82,derecho:S.derecho>=82,sacude:v.si==='sacude'&&reciente('sacT'),boton:v.si==='boton'&&reciente('btnT'),suerte:Math.random()<.5})[v.si];
 async function ejecuta(p){
   if(!pulso)return aviso('Primero toca Conectar.');
-  detenProg();aviso('');
+  corta();aviso('');
   const yo=++turno;corriendo=true;$('#corre').textContent='■ Detener programa';
   const vivo=()=>{if(yo!==turno)throw new Error('detenido')};
   const duerme=async ms=>{const f=Date.now()+ms;while(Date.now()<f){vivo();await espera(Math.min(50,f-Date.now()))}vivo()};
@@ -392,7 +401,7 @@ async function ejecuta(p){
   const acc={
     camina:v=>{const x=v.dir==='a'?1:-1;return pide(camina(x,x,v.vel,v.seg))},
     gira:v=>{const x=v.dir==='i'?1:-1;return pide(camina(x,-x,v.vel,v.seg))},
-    exacto:v=>v.gr?pide(giro(v.gr,v.vel*8),30000):null,
+    exacto:v=>v.gr?pide(giro(v.gr,v.vel*8),35000):null,
     camhasta:async v=>{
       if(['cerca','lejos'].includes(v.si))await pide('p 100 900');
       while(!cumple(v)){await linea('0 '+camina(1,1,v.vel,.4));await duerme(90)}

@@ -14,7 +14,7 @@ addEventListener('pointerup',despiertaVoz,{once:true});
 const trino=(n=6)=>'m '+Array.from({length:n},()=>(500+Math.random()*1300|0)+' '+(50+Math.random()*80|0)).join(' ');
 // Dice algo. Termina cuando acaba de hablar, o antes si se detiene el juego.
 let hablando=null,sinVoz=0;                            // sinVoz: veces seguidas que el teléfono no habló
-async function habla(t,sigue=()=>true){
+async function habla(t,sigue=()=>true,boca=true){
   $('#dice').textContent=t;
   let acabo=false,empezo=false,u=null;
   if(V.voz!=='pitidos'&&sinVoz<2&&'speechSynthesis'in window){
@@ -31,9 +31,9 @@ async function habla(t,sigue=()=>true){
   let k=0;
   while(!acabo&&Date.now()<tope&&sigue()){
     if(u&&!empezo&&Date.now()-ini>1800){u=null;sinVoz++;callate();tope=Date.now()+Math.min(3000,t.length*45);if(pulso)haz(trino(8))}
-    if(pulso)linea('0 c '+BOCAS[++k%3]).catch(()=>{});await espera(170)}
+    if(boca&&pulso)linea('0 c '+BOCAS[++k%3]).catch(()=>{});await espera(170)}
   if(empezo)sinVoz=0;
-  if(!sigue())callate();else if(pulso)linea('0 c '+CARAS.Feliz).catch(()=>{});
+  if(!sigue()){if(u&&hablando===u)callate()}else if(boca&&pulso)linea('0 c '+CARAS.Feliz).catch(()=>{});
 }
 
 /* ================= Motor de juegos ================= */
@@ -43,14 +43,14 @@ const pct=(p,v=900)=>`p ${p} ${v}`;
 const giro=(g,v=200)=>`q ${Math.round(g)} ${v} ${A.gir?-1:1}`;
 async function juega(k){
   if(!pulso)return aviso('Primero toca Conectar.');
-  despiertaVoz();detenProg();aviso('');
+  despiertaVoz();corta();aviso('');
   const yo=++turno;corriendo=true;
   const caja=$('#jx');caja.replaceChildren();$('#dice').textContent='…';
   $('#menu').hidden=true;$('#jugando').hidden=false;$('#jnom').textContent=JUEGOS[k].n;scrollTo(0,0);
   const vivo=()=>{if(yo!==turno)throw new Error('detenido')};
   const J={caja,vivo,sigue:()=>yo===turno,
     duerme:async ms=>{const f=Date.now()+ms;while(Date.now()<f){vivo();await espera(Math.min(40,Math.max(1,f-Date.now())))}vivo()},
-    di:async t=>{vivo();await habla(t,()=>yo===turno);vivo()},
+    di:async(t,boca=true)=>{vivo();await habla(t,()=>yo===turno,boca);vivo()},
     haz:async(o,ms)=>{vivo();await pide(o,ms);vivo()},
     ya:o=>{if(yo===turno)pide(o).catch(()=>{})},
     cara:n=>{if(yo===turno)linea('0 c '+(CARAS[n]||n)).catch(()=>{})},
@@ -103,7 +103,7 @@ const JUEGOS={
     for(let k=0;k<4;k++){color();J.cara(k%2?'Feliz':'Guiño');J.ya('m 659 140 784 140');J.ya(pct(k%2?85:15,1000));await J.haz(camina(k%2?-1:1,k%2?1:-1,28,.35));await J.duerme(350)}
     await J.haz(pct(50));await J.di('¡Y ahora, a bailar!');color();await J.haz('b cucaracha',90000);
     J.cara('Sorpresa');await J.di('Y para terminar… ¡el gran giro doble!');J.ya('m 262 150 294 150 330 150 349 150 392 150 440 150 494 150 523 300');J.ya('o 100 0 100 0');
-    await J.haz(giro(720,320),30000);J.cara('Corazón');J.ya(FIESTA);await J.haz(pct(100,1000));await J.haz(pct(50));
+    await J.haz(giro(720,320),35000);J.cara('Corazón');J.ya(FIESTA);await J.haz(pct(100,1000));await J.haz(pct(50));
     J.ya('o 0 0 0 0');await J.di('¡Gracias, gracias! ¡Un aplauso para mí!')}},
   mascota:{e:'🐣',n:'Cuídame',f:mascota},
   cuento:{e:'📖',n:'Aventura espacial',f:cuento},
@@ -240,7 +240,7 @@ async function cuento(J){
     const[t,actua,ops,cuenta]=CUENTO[k];await J.di(t);if(actua)await actua(J);
     if(!ops)break;
     k=await J.elige(ops);
-    if(cuenta){for(const n of['3','2','1']){J.ya('t '+n);J.ya('n 440 150');await J.di(n)}J.cara('Estrella');J.ya('m 200 100 300 100 400 100 600 100 800 100 1100 400');await J.haz(giro(360,300),20000)}
+    if(cuenta){for(const n of['3','2','1']){J.ya('t '+n);J.ya('n 440 150');await J.di(n,false);await J.duerme(350)}J.cara('Estrella');J.ya('m 200 100 300 100 400 100 600 100 800 100 1100 400');await J.haz(giro(360,300),20000)}
   }
   J.ya('l '+TINTE.amarillo);await J.di('Y colorín colorado, esta aventura se ha acabado. ¿Me cuentas tú otra?');
 }
@@ -292,7 +292,7 @@ $('#v-voz').value=V.voz;$('#v-voz').onchange=()=>{V.voz=$('#v-voz').value;sinVoz
 let cinta=lee('cinta',[]),desde=0,grabando=false;
 if(!Array.isArray(cinta))cinta=[];
 function graba(o){
-  if(!grabando||!/^[wapgcnmobl] /.test(o))return;
+  if(!grabando||!/^(s$|[wapgcnmobltq] )/.test(o))return;
   const t=Date.now()-desde;if(t>90000||cinta.length>3000)return paraCinta();
   cinta.push([t,o]);
 }
@@ -301,7 +301,7 @@ function pintaCinta(){$('#graba').textContent=grabando?'■ Parar':'● Grabar';
 $('#graba').onclick=()=>{if(grabando)return paraCinta();if(!pulso)return aviso('Primero toca Conectar.');detenProg();cinta=[];desde=Date.now();grabando=true;pintaCinta()};
 $('#repite').onclick=async()=>{
   if(!pulso)return aviso('Primero toca Conectar.');
-  detenProg();const yo=++turno;corriendo=true;const ini=Date.now(),salto=cinta.length?cinta[0][0]:0;$('#repite').textContent='Repitiendo…';
+  corta();const yo=++turno;corriendo=true;const ini=Date.now(),salto=cinta.length?cinta[0][0]:0;$('#repite').textContent='Repitiendo…';
   try{for(const[t,o]of cinta){while(Date.now()-ini<t-salto&&yo===turno&&pulso)await espera(Math.min(30,Math.max(1,t-salto-Date.now()+ini)));if(yo!==turno||!pulso)break;await linea('0 '+o)}}catch(_){}
   if(yo===turno)detenProg();$('#repite').textContent='▶ Repetir';
 };

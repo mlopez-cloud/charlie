@@ -83,13 +83,17 @@ def suena(frecuencia, ms):
     global suena_fin
     if frecuencia:
         hub.speaker.beep(frecuencia, -1)
+    else:
+        hub.speaker.beep(500, 0)
     suena_fin = reloj.time() + ms
 
 
 def calla():
-    global suena_fin
+    global suena_fin, suena_id
     suena_fin = None
     hub.speaker.beep(500, 0)
+    di(suena_id)
+    suena_id = None
 
 
 def para_piernas():
@@ -233,17 +237,22 @@ def orden(partes):
     elif o == "g":                       # girar un motor: puerto, grados, velocidad
         gira(n, d[0], int(d[1]), int(d[2]))
     elif o == "c":                       # cara: 25 numeros del 0 al 9
-        letras = ""
+        di(letras_id)
+        letras, letras_id = "", None
         dibuja(d[0])
         di(n)
     elif o == "t":                       # texto, una letra a la vez
+        di(letras_id)
         letras, letras_id, letra_sig = " ".join(d), n, 0
     elif o == "n":                       # nota: frecuencia, milisegundos
+        di(melodia_id)
         di(suena_id)
-        suena_id = n
+        melodia, melodia_id, suena_id = [], None, n
         suena(int(d[0]), int(d[1]))
     elif o == "m":                       # melodia: frecuencia y milisegundos, varias veces
         di(melodia_id)
+        di(suena_id)
+        suena_id = None
         melodia, melodia_id = [int(x) for x in d], n
         suena(melodia.pop(0), melodia.pop(0))
     elif o == "e":                       # freno automatico a tantos milimetros (0 = apagado)
@@ -415,9 +424,6 @@ while reloj.time() - ultima < 5000:
                 di(n)
         if suena_fin is not None and t >= suena_fin:
             calla()
-            if not baile:
-                di(suena_id)
-                suena_id = None
         if letras_id and t >= letra_sig:
             if letras:
                 hub.display.char(letras[0])
@@ -434,9 +440,9 @@ while reloj.time() - ultima < 5000:
             if camina_fin is not None and estorba():
                 para_piernas()
             ladeado = ladeado + 1 if derecho < 82 else 0
-            if ladeado == 5 and (baile or vuelta or camina_fin is not None):
+            if ladeado >= 5 and (baile or vuelta or camina_fin is not None):
+                print("ladeado")         # antes de contestar, para que la pagina no mande otro paso
                 para_todo()
-                print("ladeado")
             if t - ultima > 2500 and (baile or busca or vuelta or giros or brazo_fin is not None or camina_fin is not None):
                 para_todo()              # se perdio la senal
         if t >= tele:
@@ -453,4 +459,7 @@ while reloj.time() - ultima < 5000:
     except (ValueError, IndexError):
         print("error orden")
     wait(5)
-para_todo()
+try:
+    para_todo()
+except OSError:
+    pass
