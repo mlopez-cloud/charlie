@@ -58,6 +58,9 @@ suena_fin = suena_id = None
 letras, letras_id, letra_sig = "", None, 0
 baile = None
 brazo_fin = None
+brazo_vel = 0
+topes = None                # angulos de los brazos (sube el derecho, sube el izquierdo), con margen para no golpear
+busca = None                # busqueda de topes en curso
 imagen = None
 
 
@@ -99,8 +102,11 @@ def camina(d, i):
 
 
 def gira(numero, letra, grados, velocidad):
-    if letra not in motores or not grados:
+    if letra not in motores or not grados or (letra == brazos and busca):
         return di(numero)
+    if letra == brazos and topes:         # sin pasar de los topes
+        a = motores[letra].angle()
+        grados = max(topes[0], min(topes[1], a + grados)) - a
     if letra in giros:
         di(giros[letra][0])
     velocidad = max(50, min(1000, abs(velocidad)))
@@ -108,8 +114,45 @@ def gira(numero, letra, grados, velocidad):
     giros[letra] = (numero, reloj.time() + abs(grados) * 2000 // velocidad + 1200)
 
 
+def brazo_a(porciento, velocidad):
+    if topes:
+        meta = topes[0] + (topes[1] - topes[0]) * max(0, min(100, porciento)) // 100
+        motores[brazos].run_target(max(50, min(1000, velocidad)), meta, Stop.COAST, False)
+        return abs(meta - motores[brazos].angle())
+    return 0
+
+
+def acaba_busca(t):
+    # Los brazos van alternados: uno sube y el otro baja. Busca un tope, luego el otro, y los deja en medio. Con voltaje bajo: no fuerza nada.
+    global busca, topes
+    m = motores[brazos]
+    b = busca
+    if not (t - b["t"] > 400 and m.stalled()) and t - b["t"] < 6000:
+        return
+    m.stop()
+    if t - b["t"] >= 6000:                # no hay tope: se mueve alrededor de donde estaba
+        topes = (b["casa"] - 150, b["casa"] + 150)
+    elif b["abajo"] is None:
+        b["abajo"], b["t"] = m.angle(), t
+        m.run(400)
+        return
+    elif m.angle() - b["abajo"] < 150:
+        topes = (b["casa"] - 60, b["casa"] + 60)
+    else:
+        topes = (b["abajo"] + 30, m.angle() - 30)
+    m.settings(9000)
+    print("topes", b["abajo"], m.angle())
+    n, busca = b["id"], None
+    giros[brazos] = (n, t + 1500 + 3 * brazo_a(50, 700))
+
+
 def para_todo():
-    global camina_fin, camina_id, suena_id, letras, letras_id, baile, brazo_fin
+    global camina_fin, camina_id, suena_id, letras, letras_id, baile, brazo_fin, busca, topes
+    if busca:
+        topes = (busca["casa"] - 150, busca["casa"] + 150)
+        motores[brazos].settings(9000)
+        di(busca["id"])
+        busca = None
     for m in motores.values():
         m.stop()
     pendientes = [camina_id, suena_id, letras_id] + [g[0] for g in giros.values()] + [baile and baile["id"]]
@@ -123,7 +166,7 @@ def para_todo():
 
 
 def orden(partes):
-    global camina_fin, camina_id, suena_id, letras, letras_id, letra_sig, baile, brazo_fin
+    global camina_fin, camina_id, suena_id, letras, letras_id, letra_sig, baile, brazo_fin, brazo_vel, busca, topes
     global der, sder, izq, sizq, brazos
     n, o, d = partes[0], partes[1], partes[2:]
     if o == "s":
@@ -138,12 +181,36 @@ def orden(partes):
     elif o == "a":                       # brazos libres: velocidad, milisegundos
         if baile:
             para_todo()
-        if brazos in motores:
+        v = int(d[0])
+        if brazos in motores and not busca:
             if brazos in giros:
                 di(giros.pop(brazos)[0])
-            motores[brazos].run(int(d[0]))
-            brazo_fin = reloj.time() + int(d[1])
+                brazo_fin = None
+            if not v:
+                motores[brazos].stop()
+                brazo_fin = None
+            else:
+                if brazo_fin is None or v != brazo_vel:
+                    brazo_a(100 if v > 0 else 0, abs(v))
+                brazo_vel, brazo_fin = v, reloj.time() + int(d[1])
         di(n)
+    elif o == "p":                       # brazos: 0 sube el derecho, 50 en medio, 100 sube el izquierdo; velocidad
+        if brazos not in motores or busca:
+            return di(n)
+        if brazos in giros:
+            di(giros[brazos][0])
+        brazo_fin = None
+        v = max(50, min(1000, int(d[1])))
+        giros[brazos] = (n, reloj.time() + brazo_a(int(d[0]), v) * 2000 // v + 1200)
+    elif o == "h":                       # busca los topes de los brazos
+        para_todo()
+        topes = None
+        if brazos not in motores:
+            return di(n)
+        m = motores[brazos]
+        m.settings(4500)
+        busca = {"id": n, "t": reloj.time(), "abajo": None, "casa": m.angle()}
+        m.run(-400)
     elif o == "g":                       # girar un motor: puerto, grados, velocidad
         gira(n, d[0], int(d[1]), int(d[2]))
     elif o == "c":                       # cara: 25 numeros del 0 al 9
@@ -170,7 +237,7 @@ def orden(partes):
         para_todo()
         pulso, cada, notas = BAILES[d[0]]
         baile = {"id": n, "pulso": pulso, "cada": cada * pulso, "notas": notas, "i": 0, "sig": reloj.time(),
-                 "paso": reloj.time(), "k": 0, "casa": {p: m.angle() for p, m in motores.items()}}
+                 "paso": reloj.time(), "k": 0, "brazo": 78, "casa": {p: m.angle() for p, m in motores.items()}}
     elif o == "r":
         hub.display.orientation(LADOS[int(d[0]) % 4])
         if imagen:
@@ -191,7 +258,9 @@ def avanza_baile(t):
         if b["i"] >= len(b["notas"]):
             baile = None
             calla()
-            for p in (der, izq, brazos):
+            if brazos in motores:
+                brazo_a(50, 700)
+            for p in (der, izq):
                 if p in motores:
                     motores[p].run_target(300, b["casa"][p], Stop.COAST, False)
             dibuja(CARAS[1])
@@ -209,7 +278,8 @@ def avanza_baile(t):
             if p in motores:
                 motores[p].run_target(400, casa[p] + g, Stop.COAST, False)
         if brazos in motores and motores[brazos].done():
-            motores[brazos].run_target(700, casa[brazos] + (0 if k % 2 else 150), Stop.COAST, False)
+            brazo_a(b["brazo"], 900)
+            b["brazo"] = 100 - b["brazo"]
         dibuja(CARAS[k // 2 % 2])
         b["k"] += 1
         b["paso"] += b["cada"]
@@ -258,6 +328,8 @@ while reloj.time() - ultima < 5000:
                 linea += c
         if baile:
             avanza_baile(t)
+        if busca:
+            acaba_busca(t)
         if camina_fin is not None and t >= camina_fin:
             para_piernas()
             di(camina_id)
@@ -293,7 +365,7 @@ while reloj.time() - ultima < 5000:
             if ladeado == 5 and (baile or camina_fin is not None):
                 para_todo()
                 print("ladeado")
-            if t - ultima > 2500 and (baile or giros or brazo_fin is not None or camina_fin is not None):
+            if t - ultima > 2500 and (baile or busca or giros or brazo_fin is not None or camina_fin is not None):
                 para_todo()              # se perdio la senal
         if t >= tele:
             tele = t + 200

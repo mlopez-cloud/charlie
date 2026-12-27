@@ -98,6 +98,7 @@ $('#con').onclick=async()=>{
     const h=await l;
     pulso=setInterval(()=>linea('P').catch(()=>{}),1000);
     await linea('P');await configura();await pide('v '+$('#vol').value);
+    estado('Acomodando los brazos…');await topes();
     $('#con').hidden=true;$('#con').disabled=false;$('#alto').hidden=false;estado('Conectado');
     const f=[];
     if(h[2]==='0')f.push('los ojos');
@@ -115,11 +116,12 @@ $('#alto').onclick=()=>{detenProg();haz('s')};
 /* ---------- Ajustes ---------- */
 const A=Object.assign({der:'A',izq:'C',bra:'D',inv:false,gir:false,pan:'1'},lee('ajustes',{}));
 async function configura(){const s=A.inv?-1:1;await pide(`k ${A.der} ${s} ${A.izq} ${-s} ${A.bra}`);await pide('r '+A.pan)}
+const topes=()=>pide('h',20000);               // Charlie busca hasta dónde llegan sus brazos
 for(const k of['der','izq','bra'])for(const p of'ABCDEF')$('#a-'+k).append(el('option',{value:p},'Conector '+p));
 for(const k of['der','izq','bra','pan','inv','gir']){
   const x=$('#a-'+k),c=x.type==='checkbox';
   if(c)x.checked=A[k];else x.value=A[k];
-  x.onchange=()=>{A[k]=c?x.checked:x.value;guarda('ajustes',A);if(pulso)configura().catch(()=>{})};
+  x.onchange=()=>{A[k]=c?x.checked:x.value;guarda('ajustes',A);if(pulso)configura().then(()=>k==='bra'&&topes()).catch(()=>{})};
 }
 for(const p of'ABCDEF')$('#a-prueba').append(el('button',{onclick:()=>haz(`g ${p} 40 200`).then(()=>pulso&&haz(`g ${p} -40 200`))},'Motor '+p));
 
@@ -187,12 +189,12 @@ toca('#jbaila',async()=>{
   detenProg();if(bailando)return haz('s');
   bailando=true;await haz('b '+Object.keys(BAILES)[jb++%3],90000);bailando=false;
 });
-toca('#jsaluda',async()=>{detenProg();haz('c '+CARAS.Feliz);haz('n 784 250');for(const g of[150,-150,150,-150]){try{await pide(`g ${A.bra} ${g} 700`)}catch(_){return}}});
+toca('#jsaluda',async()=>{detenProg();haz('c '+CARAS.Feliz);haz('n 784 250');const yo=turno;for(const g of[100,65,100,65,50]){if(yo!==turno)return;try{await pide(`p ${g} 900`)}catch(_){return}}});
 toca('#jluz',()=>{ojosOn=!ojosOn;haz('o '+(ojosOn?'100 100 100 100':'0 0 0 0'));haz(`l ${Math.random()*360|0} 100 100`)});
 toca('#jsuena',async()=>{for(const n of[[523,659,784],[784,523],[1047,880,1047],[330,262]][js++%4])await haz(`n ${n} 130`)});
 
 const botones=(sel,f)=>$$(sel).forEach(b=>b.onclick=()=>{detenProg();f(b)});
-botones('[data-bz]',b=>haz(`g ${A.bra} ${b.dataset.bz} 600`));
+botones('[data-pz]',b=>haz(`p ${b.dataset.pz} 700`));
 botones('[data-b]',b=>haz('b '+b.dataset.b,90000));
 botones('[data-o]',b=>haz('o '+b.dataset.o));
 $('#saluda').onclick=()=>ejecuta(EJEMPLOS.Saludar);
@@ -251,7 +253,7 @@ const cd={si:'cerca',cm:15,col:'verde'};
 const T={                                             // c: categoría, n: nombre, f: campos, d: valores, h/e: listas de adentro
   camina:{c:'mov',n:'Caminar',f:{dir:sel({a:'adelante',b:'atrás'}),seg:nu(.2,10,.1,'s'),vel:nu(10,80,5,'%')},d:{dir:'a',seg:1,vel:30}},
   gira:{c:'mov',n:'Girar',f:{dir:sel({i:'a la izquierda',d:'a la derecha'}),seg:nu(.2,10,.1,'s'),vel:nu(10,80,5,'%')},d:{dir:'d',seg:1,vel:30}},
-  brazos:{c:'mov',n:'Mover brazos',f:{gr:sel({150:'a un lado','-150':'al otro lado',360:'vuelta completa','-360':'vuelta al revés'}),vel:nu(10,100,10,'%')},d:{gr:'150',vel:60}},
+  brazos:{c:'mov',n:'Mover brazos',f:{pos:sel({izq:'sube el izquierdo',der:'sube el derecho',medio:'los dos en medio'}),vel:nu(10,100,10,'%')},d:{pos:'izq',vel:70}},
   motor:{c:'mov',n:'Mover motor',f:{p:sel(iguales([...'ABCDEF'])),gr:nu(-720,720,5,'°'),vel:nu(10,100,10,'%')},d:{p:'B',gr:90,vel:40}},
   baile:{c:'mov',n:'Bailar',f:{b:sel(BAILES)},d:{b:'cucaracha'}},
   cara:{c:'exp',n:'Poner cara',f:{x:sel(iguales(Object.keys(CARAS)))},d:{x:'Feliz'}},
@@ -270,7 +272,7 @@ const CATS={mov:'Movimiento',exp:'Caras, sonidos y luces',con:'Control',sen:'Sen
 const nuevo=(t,v={},h=[],e=[])=>{const b={t,v:{...T[t].d,...v}};if(T[t].h)b.h=h;if(T[t].e)b.e=e;return b};
 const EJEMPLOS={
   Saludar:[nuevo('cara'),nuevo('nota',{x:'Do',seg:.2}),nuevo('nota',{x:'Mi',seg:.2}),nuevo('nota',{x:'Sol',seg:.3}),
-    nuevo('repite',{n:2},[nuevo('brazos',{gr:'150'}),nuevo('brazos',{gr:'-150'})])],
+    nuevo('brazos'),nuevo('brazos',{pos:'der'}),nuevo('brazos'),nuevo('brazos',{pos:'medio'})],
   'Semáforo de colores':[nuevo('siempre',{},[
     nuevo('si',{si:'color',col:'verde'},[nuevo('cara'),nuevo('camina',{seg:.6})]),
     nuevo('si',{si:'color',col:'rojo'},[nuevo('cara',{x:'Enojado'}),nuevo('nota',{x:'Do',seg:.4})]),
@@ -359,7 +361,7 @@ async function ejecuta(p){
   const acc={
     camina:v=>{const x=v.dir==='a'?1:-1;return pide(camina(x,x,v.vel,v.seg))},
     gira:v=>{const x=v.dir==='i'?1:-1;return pide(camina(x,-x,v.vel,v.seg))},
-    brazos:v=>pide(`g ${A.bra} ${v.gr} ${v.vel*10}`,20000),
+    brazos:v=>pide(`p ${{izq:100,medio:50,der:0}[v.pos]??50} ${v.vel*10}`,40000),
     motor:v=>pide(`g ${v.p} ${Math.round(v.gr)} ${v.vel*10}`,25000),
     baile:v=>pide('b '+v.b,90000),
     cara:v=>pide('c '+CARAS[v.x]),

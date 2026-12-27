@@ -72,7 +72,7 @@ body.juega header{padding-top:4px;padding-bottom:4px}#p-jugar{min-height:0;grid-
 <section id="p-jugar" aria-label="Control para jugar">
 <div id="jvel"><button aria-pressed="true" data-v="30">🐢 Lento</button><button aria-pressed="false" data-v="60">🐇 Rápido</button></div>
 <div id="jcaras"></div>
-<button class="hombro" id="bi" data-a="1">↺ Brazos</button><button class="hombro" id="bd" data-a="-1">Brazos ↻</button>
+<button class="hombro" id="bi" data-a="1">▲ Brazo izq.</button><button class="hombro" id="bd" data-a="-1">Brazo der. ▲</button>
 <div id="palanca" role="application" aria-label="Palanca para mover a Charlie"><div id="bola"></div></div>
 <div id="rombo"><button id="jbaila"><span>🎵</span>Bailar</button><button id="jsaluda"><span>👋</span>Saludar</button><button id="jluz"><span>💡</span>Luces</button><button id="jsuena"><span>📣</span>Sonido</button></div>
 </section>
@@ -86,7 +86,7 @@ body.juega header{padding-top:4px;padding-bottom:4px}#p-jugar{min-height:0;grid-
 <p class="nota">Mantén presionado para caminar. Al soltar, se detiene.</p>
 <label class="fila">Velocidad <input type="range" id="vel" min="10" max="80" value="30"><output id="velt">30%</output></label>
 <h2>Brazos y cabeza</h2>
-<div class="g g2"><button class="mov" data-bz="150">Mover a un lado</button><button class="mov" data-bz="-150">Mover al otro</button><button class="mov" data-bz="360">Vuelta completa</button><button class="mov" id="saluda">Saludar</button></div>
+<div class="g g2"><button class="mov" data-pz="100">Brazo izquierdo</button><button class="mov" data-pz="0">Brazo derecho</button><button class="mov" data-pz="50">Los dos en medio</button><button class="mov" id="saluda">Saludar</button></div>
 <h2>Bailes</h2>
 <div class="g g3"><button class="con" data-b="cucaracha">La cucaracha</button><button class="con" data-b="estrellita">Estrellita</button><button class="con" data-b="navidad">Navidad</button></div>
 <h2>Caras</h2><div class="g g4" id="caras"></div>
