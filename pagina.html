@@ -47,12 +47,37 @@ nav button{flex:1;padding:4px;font-size:15px;color:var(--gris)}nav button[aria-s
 .nota{color:var(--gris);font-size:15px;margin:6px 0}#aviso{background:#fff3c4;border-radius:12px;padding:12px;margin:0 0 12px}
 #p-ajustes label{display:block;margin:12px 0 4px;font-weight:600}#p-ajustes label.fila{display:flex}
 #p-ajustes input[type=checkbox]{width:26px;height:26px}
+#p-jugar{background:#1f2a44;color:#fff;border-radius:24px;padding:16px;display:grid;gap:18px 12px;grid-template-columns:1fr 1fr;justify-items:center;align-items:center;
+grid-template-areas:"vel vel" "caras caras" "bi bd" "pal dia";-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#p-jugar{min-height:calc(100dvh - 172px - env(safe-area-inset-top) - env(safe-area-inset-bottom));align-content:space-evenly}
+#p-jugar *{touch-action:none}
+#p-jugar button{color:var(--tinta)}
+#jvel{grid-area:vel;display:flex;gap:6px;background:#0f1729;padding:5px;border-radius:16px}#jvel button{background:transparent;color:#fff;min-width:116px}#jvel button[aria-pressed=true]{background:var(--ama);color:var(--tinta)}
+#jcaras{grid-area:caras;display:flex;gap:8px}#jcaras button{padding:7px;background:#33415f}#jcaras .mini{grid-template-columns:repeat(5,8px)}#jcaras .mini i{height:8px}
+#p-jugar .hombro{width:100%;min-height:68px;font-size:17px;background:#5b9bff}#bi{grid-area:bi;border-radius:30px 12px 12px 12px}#bd{grid-area:bd;border-radius:12px 30px 12px 12px}
+#palanca{grid-area:pal;position:relative;width:100%;max-width:190px;aspect-ratio:1;border-radius:50%;background:#0f1729;border:5px solid #3d4d70}
+#palanca::before,#palanca::after{content:"";position:absolute;background:#26324f;border-radius:6px}#palanca::before{left:46%;width:8%;top:10%;bottom:10%}#palanca::after{top:46%;height:8%;left:10%;right:10%}
+#bola{position:absolute;z-index:1;left:26%;top:26%;width:48%;height:48%;border-radius:50%;background:radial-gradient(circle at 38% 32%,#ffe37a,var(--ama) 60%,#d9a400);box-shadow:0 5px 12px rgba(0,0,0,.5);pointer-events:none}
+#rombo{grid-area:dia;position:relative;width:100%;max-width:190px;aspect-ratio:1}
+#rombo button{position:absolute;width:41%;height:41%;padding:0;border-radius:50%;font-size:12px;line-height:1.15;box-shadow:0 4px 0 rgba(0,0,0,.35)}#rombo button span{display:block;font-size:25px}
+#rombo button:nth-child(1){left:29.5%;top:0;background:#ffc800}#rombo button:nth-child(2){right:0;top:29.5%;background:#ff8f8f}#rombo button:nth-child(3){left:29.5%;bottom:0;background:#6fdc9a}#rombo button:nth-child(4){left:0;top:29.5%;background:#c9a2ff}
+nav{gap:2px;padding-left:4px;padding-right:4px}nav button{min-width:0;font-size:13.5px;padding:4px 1px}
+@media (orientation:landscape) and (max-height:520px){body.juega{padding-bottom:0}body.juega nav{display:none}body.juega main{max-width:none;padding:8px calc(10px + env(safe-area-inset-right)) 8px calc(10px + env(safe-area-inset-left))}
+body.juega header{padding-top:4px;padding-bottom:4px}#p-jugar{min-height:0;grid-template-columns:200px 1fr 200px;grid-template-areas:"bi vel bd" "pal caras dia";padding:10px;gap:8px 14px}#p-jugar .hombro{min-height:52px}#jcaras{flex-wrap:wrap;justify-content:center}}
 </style></head><body>
 <header><h1>Charlie</h1><div id="estado" role="status">Sin conexión</div><button id="con">Conectar</button><button id="alto" hidden>Detener</button></header>
 <main>
 <p id="aviso" role="alert" hidden></p>
 
-<section id="p-control">
+<section id="p-jugar" aria-label="Control para jugar">
+<div id="jvel"><button aria-pressed="true" data-v="30">🐢 Lento</button><button aria-pressed="false" data-v="60">🐇 Rápido</button></div>
+<div id="jcaras"></div>
+<button class="hombro" id="bi" data-a="1">↺ Brazos</button><button class="hombro" id="bd" data-a="-1">Brazos ↻</button>
+<div id="palanca" role="application" aria-label="Palanca para mover a Charlie"><div id="bola"></div></div>
+<div id="rombo"><button id="jbaila"><span>🎵</span>Bailar</button><button id="jsaluda"><span>👋</span>Saludar</button><button id="jluz"><span>💡</span>Luces</button><button id="jsuena"><span>📣</span>Sonido</button></div>
+</section>
+
+<section id="p-control" hidden>
 <h2>Caminar</h2>
 <div class="g g3 cruz">
 <span></span><button data-w="1,1"><span class="ic" aria-hidden="true">▲</span>Adelante</button><span></span>
@@ -103,7 +128,7 @@ nav button{flex:1;padding:4px;font-size:15px;color:var(--gris)}nav button[aria-s
 <div class="g g3" id="a-prueba"></div><p class="nota">Cada botón gira un poco ese motor, para saber qué mueve.</p>
 </section>
 </main>
-<nav role="tablist"><button role="tab" data-p="control">Control</button><button role="tab" data-p="sensores">Sensores</button><button role="tab" data-p="programa">Programar</button><button role="tab" data-p="ajustes">Ajustes</button></nav>
+<nav role="tablist"><button role="tab" data-p="jugar">Jugar</button><button role="tab" data-p="control">Control</button><button role="tab" data-p="sensores">Sensores</button><button role="tab" data-p="programa">Programar</button><button role="tab" data-p="ajustes">Ajustes</button></nav>
 <div id="hoja" hidden><div role="dialog" aria-modal="true"></div></div>
 <script>const PROGRAMA='@@PROGRAMA@@';</script>
 <script>

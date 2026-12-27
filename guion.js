@@ -145,6 +145,52 @@ for(const b of $$('[data-w]')){
   b.onpointerup=b.onpointercancel=b.onlostpointercapture=suelta;
   b.oncontextmenu=e=>e.preventDefault();
 }
+/* ---------- Jugar ---------- */
+// Mientras se sostiene, repite la orden. Cada una dura poco: si algo falla, Charlie se detiene solo.
+function sostiene(arranca,orden,alto){
+  let activo=false;
+  return{si:async()=>{
+    if(activo)return;
+    if(!pulso){aviso('Primero toca Conectar.');return}
+    activo=true;arranca&&arranca();
+    try{while(activo&&pulso){await linea('0 '+orden());await espera(90)}}catch(_){}
+    activo=false;if(pulso)linea('0 '+alto).catch(()=>{});
+  },no:()=>{activo=false}};
+}
+let jv=30,jx=0,jy=0,bailando=false,ojosOn=false,jb=0,js=0;
+for(const b of $$('#jvel button'))b.onclick=()=>{jv=+b.dataset.v;$$('#jvel button').forEach(x=>x.setAttribute('aria-pressed',x===b))};
+{
+  const caja=$('#palanca'),bola=$('#bola');let dedo=null;
+  const lim=x=>Math.max(-1,Math.min(1,x));
+  const m=sostiene(detenProg,()=>{const g=A.gir?-1:1;return`w ${Math.round(lim(jy-jx*g*.7)*jv*8)} ${Math.round(lim(jy+jx*g*.7)*jv*8)} 500`},'w 0 0 0');
+  const lleva=e=>{
+    const r=caja.getBoundingClientRect(),R=r.width*.36;
+    let x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2;const h=Math.hypot(x,y);
+    if(h>R){x*=R/h;y*=R/h}
+    bola.style.transform=`translate(${x}px,${y}px)`;
+    jx=Math.abs(x/R)<.18?0:x/R;jy=Math.abs(y/R)<.18?0:-y/R;
+  };
+  const suelta=e=>{if(e.pointerId!==dedo)return;dedo=null;jx=jy=0;bola.style.transform='';m.no()};
+  caja.onpointerdown=e=>{e.preventDefault();if(dedo!==null)return;dedo=e.pointerId;try{caja.setPointerCapture(dedo)}catch(_){}lleva(e);m.si()};
+  caja.onpointermove=e=>{if(e.pointerId===dedo)lleva(e)};
+  caja.onpointerup=caja.onpointercancel=caja.onlostpointercapture=suelta;
+}
+for(const b of $$('[data-a]')){
+  const m=sostiene(detenProg,()=>`a ${b.dataset.a*(jv>30?700:400)} 500`,'a 0 0');
+  b.onpointerdown=e=>{e.preventDefault();try{b.setPointerCapture(e.pointerId)}catch(_){}m.si()};
+  b.onpointerup=b.onpointercancel=b.onlostpointercapture=m.no;
+}
+$('#p-jugar').oncontextmenu=e=>e.preventDefault();
+// Los botones responden al tocar, aunque otro dedo esté en la palanca.
+const toca=(id,f)=>{const b=$(id);b.onpointerdown=e=>{e.preventDefault();b.dataset.ya=1;f()};b.onclick=()=>{if(b.dataset.ya)delete b.dataset.ya;else f()}};
+toca('#jbaila',async()=>{
+  detenProg();if(bailando)return haz('s');
+  bailando=true;await haz('b '+Object.keys(BAILES)[jb++%3],90000);bailando=false;
+});
+toca('#jsaluda',async()=>{detenProg();haz('c '+CARAS.Feliz);haz('n 784 250');for(const g of[150,-150,150,-150]){try{await pide(`g ${A.bra} ${g} 700`)}catch(_){return}}});
+toca('#jluz',()=>{ojosOn=!ojosOn;haz('o '+(ojosOn?'100 100 100 100':'0 0 0 0'));haz(`l ${Math.random()*360|0} 100 100`)});
+toca('#jsuena',async()=>{for(const n of[[523,659,784],[784,523],[1047,880,1047],[330,262]][js++%4])await haz(`n ${n} 130`)});
+
 const botones=(sel,f)=>$$(sel).forEach(b=>b.onclick=()=>{detenProg();f(b)});
 botones('[data-bz]',b=>haz(`g ${A.bra} ${b.dataset.bz} 600`));
 botones('[data-b]',b=>haz('b '+b.dataset.b,90000));
@@ -155,6 +201,7 @@ $('#vol').oninput=()=>$('#volt').value=$('#vol').value+'%';
 $('#vol').onchange=()=>{if(pulso)haz('v '+$('#vol').value)};
 const mini=c=>el('span',{class:'mini','aria-hidden':'true'},...[...c].map(x=>el('i',{class:x>'0'?'x':''})));
 for(const n in CARAS)$('#caras').append(el('button',{class:'cara',onclick:()=>haz('c '+CARAS[n])},mini(CARAS[n]),n));
+for(const n of['Feliz','Sorpresa','Corazón','Enojado'])$('#jcaras').append(el('button',{'aria-label':'Cara '+n,onclick:()=>haz('c '+CARAS[n])},mini(CARAS[n])));
 for(const n in NOTAS)$('#piano').append(el('button',{class:'exp',onclick:()=>haz(`n ${NOTAS[n]} 300`)},n));
 function rejilla(caja,ini,cambia){
   let v=[...ini];
@@ -340,8 +387,8 @@ $('#corre').onclick=()=>{
 function pestana(p){
   for(const s of $$('main>section'))s.hidden=s.id!=='p-'+p;
   for(const b of $$('nav button'))b.setAttribute('aria-selected',b.dataset.p===p);
-  scrollTo(0,0);
+  document.body.classList.toggle('juega',p==='jugar');scrollTo(0,0);
 }
 $$('nav button').forEach(b=>b.onclick=()=>pestana(b.dataset.p));
-pestana('control');pinta();
+pestana('jugar');pinta();
 setTimeout(()=>{if(!navigator.bluetooth)aviso('Para mover a Charlie, abre esta página en la app Bluefy.')},1500);

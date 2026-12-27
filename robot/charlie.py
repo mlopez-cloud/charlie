@@ -57,6 +57,7 @@ giros = {}                  # motor: (numero de orden, hora limite)
 suena_fin = suena_id = None
 letras, letras_id, letra_sig = "", None, 0
 baile = None
+brazo_fin = None
 imagen = None
 
 
@@ -108,11 +109,12 @@ def gira(numero, letra, grados, velocidad):
 
 
 def para_todo():
-    global camina_fin, camina_id, suena_id, letras, letras_id, baile
+    global camina_fin, camina_id, suena_id, letras, letras_id, baile, brazo_fin
     for m in motores.values():
         m.stop()
     pendientes = [camina_id, suena_id, letras_id] + [g[0] for g in giros.values()] + [baile and baile["id"]]
     camina_fin = camina_id = suena_id = letras_id = baile = None
+    brazo_fin = None
     letras = ""
     giros.clear()
     calla()
@@ -121,16 +123,27 @@ def para_todo():
 
 
 def orden(partes):
-    global camina_fin, camina_id, suena_id, letras, letras_id, letra_sig, baile
+    global camina_fin, camina_id, suena_id, letras, letras_id, letra_sig, baile, brazo_fin
     global der, sder, izq, sizq, brazos
     n, o, d = partes[0], partes[1], partes[2:]
     if o == "s":
         para_todo()
         di(n)
     elif o == "w":                       # caminar: derecha, izquierda (grados/s), milisegundos
+        if baile:
+            para_todo()
         di(camina_id)
         camina(int(d[0]), int(d[1]))
         camina_id, camina_fin = n, reloj.time() + int(d[2])
+    elif o == "a":                       # brazos libres: velocidad, milisegundos
+        if baile:
+            para_todo()
+        if brazos in motores:
+            if brazos in giros:
+                di(giros.pop(brazos)[0])
+            motores[brazos].run(int(d[0]))
+            brazo_fin = reloj.time() + int(d[1])
+        di(n)
     elif o == "g":                       # girar un motor: puerto, grados, velocidad
         gira(n, d[0], int(d[1]), int(d[2]))
     elif o == "c":                       # cara: 25 numeros del 0 al 9
@@ -249,6 +262,10 @@ while reloj.time() - ultima < 5000:
             para_piernas()
             di(camina_id)
             camina_fin = camina_id = None
+        if brazo_fin is not None and t >= brazo_fin:
+            if brazos not in giros:
+                motores[brazos].stop()
+            brazo_fin = None
         for letra in list(giros):
             numero, limite = giros[letra]
             if motores[letra].done() or t > limite:
@@ -276,7 +293,7 @@ while reloj.time() - ultima < 5000:
             if ladeado == 5 and (baile or camina_fin is not None):
                 para_todo()
                 print("ladeado")
-            if t - ultima > 2500 and (baile or giros or camina_fin is not None):
+            if t - ultima > 2500 and (baile or giros or brazo_fin is not None or camina_fin is not None):
                 para_todo()              # se perdio la senal
         if t >= tele:
             tele = t + 200
