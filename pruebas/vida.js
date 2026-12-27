@@ -17,7 +17,13 @@ corre(async()=>{
     await R.tab('ajustes');o=R.ord.length;await pg.waitForTimeout(600);await pg.evaluate(()=>{S.uso=0;VIDA.pausa=0;VIDA.mira=0});await pg.waitForTimeout(1200);ok('quieto en Ajustes',!hay(/ [pcm] /,o));
     await R.tab('jugar');await pg.evaluate(()=>{V.vivo=false});await pg.waitForTimeout(400);o=R.ord.length;await pg.evaluate(()=>{S.uso=0;VIDA.pausa=0});await pg.waitForTimeout(1200);ok('se puede apagar',!hay(/ [pcm] /,o));await pg.evaluate(()=>{V.vivo=true});
     o=R.ord.length;d=R.dicho.length;await pg.waitForTimeout(300);await hace(5000);R.luz=8;R.color='rojo';ok('la palma saluda y no baila',await hasta(()=>dijo(/Jugamos|Chócala|mano tan/,d),6000)&&!hay(/ b /,o)&&!dijo(/Rojo/,d));R.color='nada';await hasta(()=>pg.evaluate(()=>!VIDA.ocupado));
-    R.luz=45;await pg.waitForTimeout(300);await hace(5000);d=R.dicho.length;R.color='rojo';ok('tarjeta roja baila',await hasta(()=>hay(/ b /,o),6000)&&dijo(/¡Rojo!/,d));R.color='nada';ok('abre tarjetas',await pg.isVisible('#jx'));await R.foto('tarjetas');
+    R.luz=45;await pg.waitForTimeout(300);await hace(5000);o=R.ord.length;d=R.dicho.length;R.color='rojo';ok('la mano pegada saluda y no baila',await hasta(()=>dijo(/Jugamos|Chócala|mano tan/,d),6000)&&!hay(/ b /,o));R.color='nada';await hasta(()=>pg.evaluate(()=>!VIDA.ocupado));
+    await R.tab('juegos');await pg.click('[data-j=tarjetas]');await hasta(()=>dijo(/Enséñame un color/,d));o=R.ord.length;d=R.dicho.length;R.color='rojo';ok('tarjeta roja baila',await hasta(()=>hay(/ b /,o),6000)&&dijo(/¡Rojo!/,d));R.color='nada';ok('abre tarjetas',await pg.isVisible('#jx'));await R.foto('tarjetas');
+  }
+  if(!P||P==='vivo'){
+    if(await pg.isVisible('#jfin'))await pg.click('#jfin');await R.tab('juegos');await pg.waitForTimeout(400);R.dist=2000;let d=R.dicho.length;R.tono=80;R.color='amarillo';await hace(5000);
+    ok('verde claro explora',await hasta(()=>dijo(/¡Verde!/,d),6000)&&!dijo(/Amarillo/,d));await pg.click('#jfin');await pg.waitForTimeout(400);
+    d=R.dicho.length;R.color='nada';await pg.waitForTimeout(300);R.tono=35;R.color='amarillo';await hace(5000);ok('amarillo sigue siendo amarillo',await hasta(()=>dijo(/¡Amarillo!/,d),6000));R.color='nada';await pg.click('#jfin');
   }
   if(!P||P==='perfil'){
     ok('canta en su cumpleaños',await hasta(()=>dijo(/Felicidades/),6000)&&hay(/ m 523 200 523 200 1047/));ok('luz de su color',hay(/ l 230 100 100/));

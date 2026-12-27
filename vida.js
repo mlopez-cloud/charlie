@@ -120,9 +120,11 @@ setInterval(()=>{
   if(VIDA.caido<5)VIDA.caido=0;
   if(reciente('sacT'))return reacciona(async(di,h)=>{quieta('c '+CARAS.Sorpresa);await h('m 900 80 700 80 500 80 350 200');await di(azar(['¡Uy, todo me da vueltas!','¡Me mareo! Je, je.','¡Qué terremoto!']));await h('p 50 500')});
   if(reciente('btnT'))return reacciona(async(di,h)=>{h('m 880 70 988 70 880 70 988 70 1175 150');await di(azar(['¡Ji, ji, ji! ¡Cosquillas!','¡Eso me gusta!','¡Hola! Aquí estoy.']))});
-  if(S.color!==VIDA.color[0])VIDA.color=[S.color,a];
-  if(TARJETAS[S.color]&&S.color!=='blanco'&&a-VIDA.color[1]>700){tarjetaVista=S.color;return void juega('tarjetas')}
-  const palma=S.color==='piel'&&a-VIDA.color[1]>1200;      // un objeto rojo que se acerca también pasa por 'piel' un momento
+  // Pegada al sensor, la mano se ve igual que algo rojo: aquí los dos cuentan como mano y Charlie saluda.
+  const veo=S.color==='rojo'?'piel':S.color;
+  if(veo!==VIDA.color[0])VIDA.color=[veo,a];
+  if(TARJETAS[veo]&&veo!=='blanco'&&a-VIDA.color[1]>700){tarjetaVista=S.color;return void juega('tarjetas')}
+  const palma=veo==='piel'&&a-VIDA.color[1]>900;
   VIDA.cerca=S.dist>0&&S.dist<85&&a-VIDA.mira>1800?VIDA.cerca+1:0;
   if(palma||VIDA.cerca>=4){const d=VIDA.dormido;return reacciona(async(di,h)=>{quieta('c '+CARAS[d?'Sorpresa':'Feliz']);h(trino(4));await di(d?`¡Oh! ¡Buenos días, ${amigo()}!`:azar([`¡Hola, ${amigo()}! ¿Jugamos?`,'¡Chócala!','¡Qué mano tan bonita!']));await h('p 75 800');await h('p 50 800')})}
   // Lo que hace solo

@@ -27,7 +27,7 @@ corre(async()=>{
   if(process.argv[2]==='colores'){
     // Medición guiada: en su cara sale un número y la persona le pega el color que toca.
     await pg.evaluate(()=>{V.vivo=false});await pide('p 50 700');await pide('l 0 0 100');
-    const orden=['azul','amarillo','blanco','rojo','verde','palma','nada'],todo=[];
+    const orden=(process.env.ORDEN||'azul,amarillo,blanco,rojo,verde,palma,nada').split(','),todo=[];
     for(const[i,c]of orden.entries()){
       await pide('m 784 150 0 80 1047 250');const f=Date.now()+8500;const n=(R.robot||[]).length;
       while(Date.now()<f)await pide('t '+(i+1));

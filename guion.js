@@ -251,8 +251,9 @@ $('#luz').onchange=()=>haz(luz($('#luz').value));
 const MUESTRA={rojo:'#d92525',amarillo:'#ffd21f',verde:'#1c9a4b',azul:'#1d5fd1',blanco:'#fff',nada:'#94a3b8'};
 function sensores(p){
   S.t=Date.now();S.dist=+p[1];
-  // La piel también se ve roja, pero refleja poca luz: medido, palma 4 a 13 y objeto rojo unos 40.
-  S.color=p[2]==='rojo'&&+p[5]<25?'piel':p[2];S.derecho=+p[6];S.mv=+p[7];S.motores={};
+  // La piel también se ve roja, pero refleja poca luz: medido, palma 4 a 30 y objeto rojo unos 40.
+  // El verde claro lo llama amarillo: medido, amarillo con tono 35 y verde con tono 80.
+  S.color=p[2]==='rojo'&&+p[5]<33?'piel':p[2]==='amarillo'&&+p[3]>57?'verde':p[2];S.derecho=+p[6];S.mv=+p[7];S.motores={};
   if(p[8]&&p[8]!=='-')for(const x of p[8].split(','))S.motores[x[0]]=+x.slice(1);
   if(+p[9])S.sacT=Date.now();
   if(p[10]&&p[10]!=='-')S.btnT=Date.now();
