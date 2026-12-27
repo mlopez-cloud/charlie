@@ -15,25 +15,28 @@ button:disabled{background:#e4e4e4;color:#777}
 <button class="o" data-c="F" disabled>Carita feliz</button>
 <button class="o" data-c="C" disabled>Corazón</button>
 <script>
-const PROGRAMA='nAEAAF9fbWFpbl9fAE0GAB8aAhJwcnVlYmEucHkADxZJbnZlbnRvckh1YgAacHlicmlja3MuaHVicwAISWNvbgAIU2lkZQAmcHlicmlja3MucGFyYW1ldGVycwAKc3RkaW4ACHVzeXMADmRpc3BsYXkAFm9yaWVudGF0aW9uAApSSUdIVAAOc3BlYWtlcgAMdm9sdW1lAApsaXN0bwAMYnVmZmVyAIF7CGljb24ACkhBUFBZAAhiZWVwAApIRUFSVAAEb2sABmh1YgCBdwJjAIEJBgFGAAYBQwCMaCAkASAsMkwmLSonICsnLTEnLVEigBACKgEbAxwCFgJZgBAEEAUqAhsGHAQWBBwFFgVZgBAHKgEbCBwHFgdZEQI0ABYWERYTCRQKEQUTCzYBWREWEwwUDag2AVkRFxAONAFZEQcTDxQQgTYBFhgRGCMA2UReERYTCRQREQQTEjYBWREWEwwUEyKGECKBSDYCWUJnERgjAdlEXhEWEwkUEREEExQ2AVkRFhMMFBMihAsigUg2AllCQkJPERcQFREZERiAVTQBNAJZQpd/UWM=';
+const PROGRAMA='VAIAAF9fbWFpbl9fAE0GAB8kAhJwcnVlYmEucHkADxZJbnZlbnRvckh1YgAacHlicmlja3MuaHVicwAISWNvbgAIU2lkZQAmcHlicmlja3MucGFyYW1ldGVycwASU3RvcFdhdGNoAAh3YWl0ABxweWJyaWNrcy50b29scwAIcG9sbAAOdXNlbGVjdAAKc3RkaW4ACHVzeXMADmRpc3BsYXkAFm9yaWVudGF0aW9uAApSSUdIVAAOc3BlYWtlcgAMdm9sdW1lABByZWdpc3RlcgAKbGlzdG8ADGJ1ZmZlcgCBewpyZXNldAAIaWNvbgAKSEFQUFkACGJlZXAACkhFQVJUAARvawAIdGltZQAGaHViAAx0ZWNsYXMACnJlbG9qAIF3AmMAgQkGAUYABgFDAJJ4IDYBYCwyMixMJi0qJikmJyMpJiMrJyctMSctUSKAEAIqARsDHAIWAlmAEAQQBSoCGwYcBBYEHAUWBVmAEAcQCCoCGwkcBxYHHAgWCFmAEAoqARsLHAoWClmAEAwqARsNHAwWDFkRAjQAFh4RHhMOFA8RBRMQNgFZER4TERQSqDYBWREKNAAWHxEfFBMRDDYBWREHNAAWIBEhEBQ0AVlC/4ARHxQKgDYBQ0kRCIo0AVlC7YARDBMVFBaBNgEWIhEgFBc2AFkRIiMA2UReER4TDhQYEQQTGTYBWREeExEUGiKGECKBSDYCWUJnESIjAdlEXhEeEw4UGBEEExs2AVkRHhMRFBoihAsigUg2AllCQkJPESEQHBEjESKAVTQBNAJZESAUHTYAIqcI10P0flFj';
 const SERV='c5f50001-8280-46da-89f4-6d8051e4aeef',CANAL='c5f50002-8280-46da-89f4-6d8051e4aeef';
 const $=s=>document.querySelector(s),r=$('#r'),con=$('#con'),dec=new TextDecoder();
-let canal=null,texto='';
+let canal=null,texto='',aparato=null;
 const espera=ms=>new Promise(f=>setTimeout(f,ms));
 function pon(t,c=''){r.textContent=t;r.className=c}
 function botones(si){document.querySelectorAll('.o').forEach(b=>b.disabled=!si)}
-const manda=b=>{const u=new Uint8Array(b);return canal.writeValueWithResponse?canal.writeValueWithResponse(u):canal.writeValue(u)};
+// Una escritura a la vez: Bluetooth no acepta dos al mismo tiempo.
+let fila=Promise.resolve(),pulso=null;
+function manda(b){const u=new Uint8Array(b),x=fila.then(()=>{if(!canal)throw new Error('sin conexión');return canal.writeValueWithResponse?canal.writeValueWithResponse(u):canal.writeValue(u)});fila=x.catch(()=>{});return x}
 const u32=n=>[n&255,n>>8&255,n>>16&255,n>>>24&255];
 async function hasta(t,ms){for(let i=0;i<ms/50;i++){if(texto.includes(t))return;await espera(50)}throw new Error('Charlie no respondió')}
-function llega(e){const v=e.target.value,b=new Uint8Array(v.buffer,v.byteOffset,v.byteLength);if(b[0]===1)texto+=dec.decode(b.slice(1))}
-function perdido(){canal=null;botones(false);con.disabled=false;pon('Se perdió la conexión. Toca Conectar.','no')}
+function llega(e){const v=e.target.value,b=new Uint8Array(v.buffer,v.byteOffset,v.byteLength);if(b[0]===1)texto+=dec.decode(b.slice(1));
+  if(b[0]===0&&pulso&&!(b[1]&64)){try{aparato.gatt.disconnect()}catch(_){}perdido()}}
+function perdido(){clearInterval(pulso);pulso=null;canal=null;botones(false);con.disabled=false;pon('Se perdió la conexión. Toca Conectar.','no')}
 con.onclick=async()=>{
   if(!navigator.bluetooth)return pon('Abre esta página en Bluefy.','no');
-  con.disabled=true;let d;
+  con.disabled=true;let d;if(aparato)try{aparato.gatt.disconnect()}catch(_){}
   try{d=await navigator.bluetooth.requestDevice({filters:[{services:[SERV]}]})}
   catch(e){con.disabled=false;return pon('No elegiste a Charlie. Toca Conectar para intentar otra vez.')}
   try{
-    pon('Conectando…');d.addEventListener('gattserverdisconnected',perdido);
+    aparato=d;pon('Conectando…');d.addEventListener('gattserverdisconnected',perdido);
     canal=await(await(await d.gatt.connect()).getPrimaryService(SERV)).getCharacteristic(CANAL);
     canal.addEventListener('characteristicvaluechanged',llega);await canal.startNotifications();
     const p=Uint8Array.from(atob(PROGRAMA),c=>c.charCodeAt(0));
@@ -41,9 +44,10 @@ con.onclick=async()=>{
     await manda([3,...u32(0)]);
     for(let i=0;i<p.length;i+=100){pon('Preparando a Charlie… '+Math.round(100*i/p.length)+'%');await manda([4,...u32(i),...p.slice(i,i+100)])}
     await manda([3,...u32(p.length)]);await manda([1,0]);
-    await hasta('listo',5000);pon('Charlie está conectado.','si');botones(true)
+    await hasta('listo',5000);pon('Charlie está conectado.','si');botones(true);
+    pulso=setInterval(()=>manda([6,80]).catch(()=>{}),1000)
   }catch(e){const m=e&&e.message||String(e);try{d.gatt.disconnect()}catch(_){}
-    canal=null;botones(false);con.disabled=false;pon('No se pudo conectar: '+m,'no')}
+    clearInterval(pulso);canal=null;botones(false);con.disabled=false;pon('No se pudo conectar: '+m,'no')}
 };
 document.querySelectorAll('.o').forEach(b=>b.onclick=async()=>{
   botones(false);texto='';
