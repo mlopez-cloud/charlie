@@ -275,7 +275,7 @@ async function cuento(J){
 
 /* ---------- Explorar y hacer un mapa ---------- */
 // Medidas en milímetros. Rumbo 0 = hacia donde miraba al empezar; positivo = a la derecha.
-const CELDA=100,LADO=121,MM_GRADO=.342,OJO_ADELANTE=60,OJO_IZQ=90,ALCANCE=1500;
+const CELDA=100,LADO=121,MM_GRADO=.355,OJO_ADELANTE=60,OJO_IZQ=90,ALCANCE=1500;
 function mapaNuevo(){
   const m={g:new Float32Array(LADO*LADO),v:new Uint16Array(LADO*LADO),x:0,y:0,h:0,ruta:[[0,0]],prev:null};
   const c=(x,y)=>{const i=Math.round(x/CELDA)+60,j=Math.round(y/CELDA)+60;return i<0||j<0||i>=LADO||j>=LADO?-1:j*LADO+i};
@@ -309,6 +309,8 @@ function mapaNuevo(){
     }
     return{h,largo,nuevo,nota:Math.min(largo,900)/150+nuevo*1.3-visto*.7};
   };
+  // Si alguien lo movió ya no sabe dónde está: empieza de cero.
+  m.nuevo=()=>{m.g.fill(0);m.v.fill(0);m.x=m.y=m.h=0;m.ruta=[[0,0]];m.prev=null};
   m.caja=()=>{let a=60,b=60,c=60,d=60,p=0;for(let k=0;k<m.g.length;k++)if(m.g[k]>.8||m.g[k]<-.3){const i=k%LADO,j=k/LADO|0;a=Math.min(a,i);b=Math.max(b,i);c=Math.min(c,j);d=Math.max(d,j);if(m.g[k]>.8)p++}return{a,b,c,d,p}};
   m.dibuja=lienzo=>{
     const q=lienzo.getContext('2d'),W=lienzo.width,b=m.caja(),n=Math.max(b.b-b.a,b.d-b.c,14)+4,t=W/n,ci=(b.a+b.b)/2,cj=(b.c+b.d)/2,X=i=>W/2+(i-ci)*t,Y=j=>W/2-(j-cj)*t;
@@ -340,15 +342,18 @@ async function explora(J){
   const hacia=h=>{let g=(h-m.h)*180/Math.PI;return((g+180)%360+360)%360-180};
   const gira=async h=>{const g=hacia(h);return Math.abs(g)<=4||giraMide(g)};
   const anda=async(mm,v)=>{
-    let hecho=0,quieto=Date.now();const rumbo=m.h,ult=[];
+    let hecho=0,quieto=Date.now();const rumbo=m.h,ult=[];let chueco=0;
     while(Math.abs(hecho)<mm){
-      if(v>0&&(S.dist>=0&&S.dist<280||m.tapado(220,Math.sin(m.h),Math.cos(m.h))))break;
+      // El sensor a ratos no ve: basta con que una de las últimas tres lecturas esté cerca.
+      if(v>0&&([S.dist,...ult.slice(-3).map(x=>x[0])].some(x=>x>=0&&x<320)||m.tapado(220,Math.sin(m.h),Math.cos(m.h))))break;
       const e=Math.max(-90,Math.min(90,-hacia(rumbo)*7));                // si se desvía, una pierna empuja más
       J.ya(`w ${Math.round(v+e)} ${Math.round(v-e)} 450`);await J.duerme(90);const antes=t,d=lee1();hecho+=d;
       if(Math.abs(d)>4)quieto=Date.now();
       let atorado=Date.now()-quieto>1600;                     // las ruedas no avanzan: algo estorba
       // Las ruedas giran pero lo de enfrente no se acerca: está patinando. Eso no cuenta como camino.
       if(t!==antes){
+        // Corrige el rumbo y aun así se tuerce: está rozando algo que no ve, como una cortina.
+        chueco=Math.abs(hacia(rumbo))>28?chueco+1:0;if(chueco>2)atorado=true;
         ult.push([S.dist,hecho,m.x,m.y]);if(ult.length>12)ult.shift();
         const medio=l=>l.map(x=>x[0]).sort((a,b)=>a-b)[l.length>>1];
         if(ult.length===12&&ult.every(x=>x[0]<1300)&&Math.abs(ult[11][1]-ult[0][1])>120&&Math.sign(v)*(medio(ult.slice(0,5))-medio(ult.slice(7)))<.2*Math.abs(ult[9][1]-ult[2][1])){[,,m.x,m.y]=ult[0];atorado=true}
@@ -359,14 +364,14 @@ async function explora(J){
     await J.haz('w 0 0 0');await J.duerme(230);hecho+=lee1();return Math.abs(hecho);
   };
   // Intenta soltarse solo; si no puede, pide ayuda.
-  let seguidos=0;                                              // atorones sin haber podido avanzar
+  let movido=false,seguidos=0;                                              // atorones sin haber podido avanzar
   const zafa=async()=>{
     J.marcador('😮 ¡Me atoré!');J.cara('Sorpresa');J.ya(ERROR);m.choque();
     if(++seguidos<3)for(const[d,g]of[[-160,50],[-160,-50],[160,60]]){await anda(110,d);if(await giraMide(g))return}
     J.cara('Triste');J.marcador('🆘 Estoy atorado');await J.di(`¡${amigo()}, me atoré! ¿Me mueves tantito?`);
-    await J.elige([['si','✋ Ya te moví','#6fdc9a']]);J.cara('Feliz');await J.di('¡Gracias! Sigo explorando.');seguidos=0;lee1();
+    await J.elige([['si','✋ Ya te moví','#6fdc9a']]);J.cara('Feliz');await J.di('¡Gracias! Como me moviste, empiezo un mapa nuevo desde aquí.');seguidos=0;m.nuevo();lee1();movido=true;
   };
-  const vuelta=async()=>{if(!await giraMide(360))await zafa()};
+  const vuelta=async()=>{for(;;){movido=false;if(await giraMide(360))return;await zafa();if(!movido)return}};
   try{
     await J.haz('e 200');await ojosAlFrente(J);await J.duerme(300);J.marcador('Mirando alrededor…');J.cara('Sorpresa');await vuelta();
     let sinNuevo=0,atorado=0;
@@ -378,9 +383,9 @@ async function explora(J){
       }
       atorado=0;sinNuevo=op.some(x=>x.nuevo>1)?0:sinNuevo+1;if(sinNuevo>=4&&paso>8)break;
       J.marcador('🗺️ Explorando… '+(m.ruta.length*.06).toFixed(1)+' metros');J.cara(azar(['Feliz','Sorpresa','Guiño']));
-      if(!await gira(o.h)){await zafa();continue}
+      if(!await gira(o.h)){await zafa();if(movido)await vuelta();continue}
       const libre=await anda(Math.min(o.largo-250,700),240);if(libre>200)seguidos=0;
-      if(S.dist<300){J.ya('m 660 90 520 120');if(paso%3===0)await J.di(azar(['¡Uy, algo hay aquí!','Por aquí no paso.','¡Encontré algo!']))}
+      if(S.dist<340){J.ya('m 660 90 520 120');if(paso%3===0)await J.di(azar(['¡Uy, algo hay aquí!','Por aquí no paso.','¡Encontré algo!']))}
       else if(paso%5===0)await J.di(azar(['¿Qué habrá por allá?','Explorando, explorando…','¡Me gusta esta habitación!']));
       if(paso%3===0||libre<120)await vuelta();
     }
