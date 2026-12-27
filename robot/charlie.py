@@ -3,7 +3,7 @@
 # Nada bloquea: todo avanza en el ciclo principal, para que "detener" siempre funcione.
 from pybricks.hubs import InventorHub
 from pybricks.iodevices import PUPDevice
-from pybricks.parameters import Color, Direction, Port, Side, Stop
+from pybricks.parameters import Button, Color, Direction, Port, Side, Stop
 from pybricks.pupdevices import ColorSensor, Motor, UltrasonicSensor
 from pybricks.tools import Matrix, StopWatch, wait
 from uselect import poll
@@ -61,11 +61,15 @@ brazo_fin = None
 brazo_vel = 0
 topes = None                # angulos de los brazos (sube el derecho, sube el izquierdo), con margen para no golpear
 busca = None                # busqueda de topes en curso
+melodia, melodia_id = [], None
+camina_vel = 0              # mayor que 0: va hacia adelante
+freno, lejos = 0, 2000      # freno automatico: milimetros (0 = apagado) y ultima distancia vista
+rumbo, vuelta = 0, None     # grados girados segun el giroscopio, y giro exacto en curso
 imagen = None
 
 
 def di(numero):
-    if numero:
+    if numero and numero != "0":
         print("f", numero)
 
 
@@ -94,7 +98,17 @@ def para_piernas():
             motores[p].stop()
 
 
+def estorba():
+    # Los ojos van en la mano izquierda: solo sirven de freno con ese brazo arriba.
+    return freno and camina_vel > 0 and lejos < freno and topes and brazos in motores and (
+        motores[brazos].angle() > topes[1] - (topes[1] - topes[0]) // 5)
+
+
 def camina(d, i):
+    global camina_vel
+    camina_vel = d + i
+    if estorba():
+        return para_piernas()
     if der in motores:
         motores[der].run(d * sder)
     if izq in motores:
@@ -147,7 +161,7 @@ def acaba_busca(t):
 
 
 def para_todo():
-    global camina_fin, camina_id, suena_id, letras, letras_id, baile, brazo_fin, busca, topes
+    global camina_fin, camina_id, suena_id, letras, letras_id, baile, brazo_fin, busca, topes, melodia, melodia_id, vuelta
     if busca:
         topes = (busca["casa"] - 150, busca["casa"] + 150)
         motores[brazos].settings(9000)
@@ -155,9 +169,10 @@ def para_todo():
         busca = None
     for m in motores.values():
         m.stop()
-    pendientes = [camina_id, suena_id, letras_id] + [g[0] for g in giros.values()] + [baile and baile["id"]]
+    pendientes = [camina_id, suena_id, letras_id, melodia_id, vuelta and vuelta["id"]] + [g[0] for g in giros.values()] + [baile and baile["id"]]
     camina_fin = camina_id = suena_id = letras_id = baile = None
-    brazo_fin = None
+    brazo_fin = melodia_id = vuelta = None
+    melodia = []
     letras = ""
     giros.clear()
     calla()
@@ -167,6 +182,7 @@ def para_todo():
 
 def orden(partes):
     global camina_fin, camina_id, suena_id, letras, letras_id, letra_sig, baile, brazo_fin, brazo_vel, busca, topes
+    global melodia, melodia_id, freno, vuelta
     global der, sder, izq, sizq, brazos
     n, o, d = partes[0], partes[1], partes[2:]
     if o == "s":
@@ -175,6 +191,9 @@ def orden(partes):
     elif o == "w":                       # caminar: derecha, izquierda (grados/s), milisegundos
         if baile:
             para_todo()
+        if vuelta:
+            di(vuelta["id"])
+            vuelta = None
         di(camina_id)
         camina(int(d[0]), int(d[1]))
         camina_id, camina_fin = n, reloj.time() + int(d[2])
@@ -223,6 +242,25 @@ def orden(partes):
         di(suena_id)
         suena_id = n
         suena(int(d[0]), int(d[1]))
+    elif o == "m":                       # melodia: frecuencia y milisegundos, varias veces
+        di(melodia_id)
+        melodia, melodia_id = [int(x) for x in d], n
+        suena(melodia.pop(0), melodia.pop(0))
+    elif o == "e":                       # freno automatico a tantos milimetros (0 = apagado)
+        freno = int(d[0])
+        di(n)
+    elif o == "q":                       # giro exacto: grados (positivo = derecha), velocidad, sentido de las piernas
+        if baile:
+            para_todo()
+        if vuelta:
+            di(vuelta["id"])
+        g, v = int(d[0]), int(d[1])
+        camina_fin = None
+        di(camina_id)
+        camina_id = None
+        vuelta = {"id": n, "desde": rumbo, "g": abs(g), "s": (1 if g > 0 else -1) * int(d[2]), "v": v,
+                  "lim": reloj.time() + 2000 + abs(g) * 40, "lento": False}
+        camina(-v * vuelta["s"], v * vuelta["s"])
     elif o == "v":
         hub.speaker.volume(int(d[0]))
         di(n)
@@ -302,20 +340,34 @@ base = hub.imu.acceleration()
 base = [base[i] for i in range(3)]
 
 
+tam = sum([x * x for x in base]) ** 0.5 or 1
+arriba = [x / tam for x in base]
+sacudida = 0
+
+
 def inclinacion():
+    global sacudida
     a = hub.imu.acceleration()
+    if abs(sum([a[i] ** 2 for i in range(3)]) ** 0.5 - tam) > 6000:
+        sacudida += 1
     p = sum([a[i] * base[i] for i in range(3)])
     m = (sum([a[i] ** 2 for i in range(3)]) * sum([x * x for x in base])) ** 0.5
     return 0 if not m else round(100 * p / m)      # 100 = derecho, 87 = 30 grados, 0 = acostado
 
 
-print("listo", "".join(sorted(motores)) or "-", 1 if ojos else 0, 1 if ojo_color else 0)
+print("listo", "".join(sorted(motores)) or "-", 1 if ojos else 0, 1 if ojo_color else 0, "@@VERSION@@")
 linea = ""
 ultima = tele = cuida = 0
 ladeado = 0
 derecho = 100
+antes = reloj.time()
 while reloj.time() - ultima < 5000:
     t = reloj.time()
+    w = hub.imu.angular_velocity()
+    w = sum([w[i] * arriba[i] for i in range(3)])
+    if abs(w) > 1:
+        rumbo += w * (t - antes) / 1000
+    antes = t
     try:
         while teclas.poll(0):
             c = stdin.read(1)
@@ -324,7 +376,7 @@ while reloj.time() - ultima < 5000:
                 partes, linea = linea.split(), ""
                 if len(partes) > 1:
                     orden(partes)
-            elif len(linea) < 120:
+            elif len(linea) < 200:
                 linea += c
         if baile:
             avanza_baile(t)
@@ -345,6 +397,22 @@ while reloj.time() - ultima < 5000:
                     motores[letra].stop()
                 del giros[letra]
                 di(numero)
+        if vuelta:
+            falta = vuelta["g"] - abs(rumbo - vuelta["desde"])
+            if falta <= 2 or t > vuelta["lim"]:
+                para_piernas()
+                n, vuelta = vuelta["id"], None
+                di(n)
+            elif falta < 35 and not vuelta["lento"]:
+                vuelta["lento"] = True
+                camina(-90 * vuelta["s"], 90 * vuelta["s"])
+        if melodia_id and suena_fin is not None and t >= suena_fin:
+            if len(melodia) > 1:
+                suena(melodia.pop(0), melodia.pop(0))
+            else:
+                calla()
+                n, melodia_id = melodia_id, None
+                di(n)
         if suena_fin is not None and t >= suena_fin:
             calla()
             if not baile:
@@ -361,17 +429,24 @@ while reloj.time() - ultima < 5000:
         if t >= cuida:
             cuida = t + 40
             derecho = inclinacion()
+            if ojos:
+                lejos = ojos.distance()
+            if camina_fin is not None and estorba():
+                para_piernas()
             ladeado = ladeado + 1 if derecho < 82 else 0
-            if ladeado == 5 and (baile or camina_fin is not None):
+            if ladeado == 5 and (baile or vuelta or camina_fin is not None):
                 para_todo()
                 print("ladeado")
-            if t - ultima > 2500 and (baile or busca or giros or brazo_fin is not None or camina_fin is not None):
+            if t - ultima > 2500 and (baile or busca or vuelta or giros or brazo_fin is not None or camina_fin is not None):
                 para_todo()              # se perdio la senal
         if t >= tele:
             tele = t + 200
             color, h, s, v = lee_color()
-            print("T", ojos.distance() if ojos else -1, color, h, s, v, derecho, hub.battery.voltage(),
-                  ",".join([p + str(motores[p].angle()) for p in sorted(motores)]) or "-")
+            b = hub.buttons.pressed()
+            print("T", lejos if ojos else -1, color, h, s, v, derecho, hub.battery.voltage(),
+                  ",".join([p + str(motores[p].angle()) for p in sorted(motores)]) or "-",
+                  sacudida, "I" if Button.LEFT in b else "D" if Button.RIGHT in b else "-", round(rumbo))
+            sacudida = 0
     except OSError:
         print("error se solto un cable")
         break

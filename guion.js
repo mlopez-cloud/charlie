@@ -35,6 +35,7 @@ const u32=n=>[n&255,n>>8&255,n>>16&255,n>>>24&255];
 // Manda una orden y espera a que Charlie avise que la terminó.
 function pide(orden,ms=15000){
   if(!canal||!pulso){aviso('Primero toca Conectar.');return Promise.reject(new Error('sin conexión'))}
+  graba(orden);
   const n=++num;
   return new Promise((si,no)=>{
     const r=setTimeout(()=>{pend.delete(n);no(new Error('Charlie no respondió'))},ms);
@@ -61,45 +62,55 @@ function recibe(l){
   else if(l.includes('Error'))aviso('Falla en Charlie: '+l);
 }
 function limpia(){
-  clearInterval(pulso);pulso=null;canal=null;detenProg();
+  paraCinta();
+  clearInterval(pulso);pulso=null;canal=null;S.pila='';$('#pila').textContent='';detenProg();
   for(const x of [...pend.values()])x.no(new Error('sin conexión'));
   $('#con').hidden=false;$('#con').disabled=false;$('#alto').hidden=true;
 }
 function perdido(){
   if(!canal)return;
-  limpia();estado('Se perdió la conexión');
+  limpia();estado('Se perdió la conexión');aviso('Charlie se desconectó. Toca Conectar para volver a jugar.');
   try{aparato.gatt.disconnect()}catch(_){}
 }
 $('#con').onclick=async()=>{
+  despiertaVoz();
   aviso('');
   if(!navigator.bluetooth)return aviso('Este navegador no permite Bluetooth. Abre esta página en la app Bluefy.');
   $('#con').disabled=true;
   if(aparato)try{aparato.gatt.disconnect()}catch(_){}
-  let d;
-  try{d=await navigator.bluetooth.requestDevice({filters:[{services:[SERV]}]})}
+  let d,conocido=aparato;
+  try{d=conocido||await navigator.bluetooth.requestDevice({filters:[{services:[SERV]}]})}
   catch(_){$('#con').disabled=false;return aviso('No elegiste a Charlie. Si no aparece, presiona una vez su botón del centro y toca Conectar otra vez.')}
   try{
     if(aparato!==d)d.addEventListener('gattserverdisconnected',()=>{if(aparato===d)perdido()});
     aparato=d;estado('Conectando…');
-    canal=await(await(await d.gatt.connect()).getPrimaryService(SERV)).getCharacteristic(CANAL);
+    const g=await Promise.race([d.gatt.connect(),espera(conocido?7000:20000).then(()=>{throw new Error('no lo encontré cerca')})]);
+    canal=await(await g.getPrimaryService(SERV)).getCharacteristic(CANAL);
     canal.addEventListener('characteristicvaluechanged',llega);
     await canal.startNotifications();
     const p=Uint8Array.from(atob(PROGRAMA),c=>c.charCodeAt(0));
-    await manda([0]);await espera(500);
-    resto='';dec=new TextDecoder();
+    dec=new TextDecoder();
+    const arranca=ms=>new Promise((si,no)=>{resto='';listo=si;setTimeout(()=>no(new Error('Charlie no respondió')),ms);manda([1,0]).catch(no)});
+    await manda([0]);await espera(400);
+    // Si Charlie ya guarda esta misma versión, empieza de una vez.
+    let h=await arranca(2500).catch(()=>null);
+    if(!h||h[4]!==VERSION){
+    await manda([0]).catch(()=>{});await espera(500);
     await manda([3,...u32(0)]);
     for(let i=0;i<p.length;i+=150){
       estado('Preparando… '+Math.round(100*i/p.length)+'%');
       await manda([4,...u32(i),...p.slice(i,i+150)]);
     }
     await manda([3,...u32(p.length)]);
-    const l=new Promise((si,no)=>{listo=si;setTimeout(()=>no(new Error('Charlie no respondió')),8000)});
-    await manda([1,0]);
-    const h=await l;
-    pulso=setInterval(()=>linea('P').catch(()=>{}),1000);
+    h=await arranca(8000);
+    }
+    S.t=Date.now();
+    pulso=setInterval(()=>Date.now()-S.t>4500?perdido():linea('P').catch(()=>{}),1000);
     await linea('P');await configura();await pide('v '+$('#vol').value);
     estado('Acomodando los brazos…');await topes();
     $('#con').hidden=true;$('#con').disabled=false;$('#alto').hidden=false;estado('Conectado');
+    despierta();
+    if(V.nombre)habla(`¡Hola, ${V.nombre}!`,()=>!corriendo);
     const f=[];
     if(h[2]==='0')f.push('los ojos');
     if(h[3]==='0')f.push('el sensor de color');
@@ -108,17 +119,17 @@ $('#con').onclick=async()=>{
   }catch(e){
     const m=e&&e.message||String(e);
     limpia();try{d.gatt.disconnect()}catch(_){}
-    estado('Sin conexión');aviso('No se pudo conectar: '+m+'. Inténtalo otra vez.');
+    aparato=null;estado('Sin conexión');aviso('No se pudo conectar: '+m+'. Revisa que Charlie esté prendido y toca Conectar otra vez.');
   }
 };
 $('#alto').onclick=()=>{detenProg();haz('s')};
 
 /* ---------- Ajustes ---------- */
-const A=Object.assign({der:'A',izq:'C',bra:'D',inv:false,gir:false,pan:'1'},lee('ajustes',{}));
-async function configura(){const s=A.inv?-1:1;await pide(`k ${A.der} ${s} ${A.izq} ${-s} ${A.bra}`);await pide('r '+A.pan)}
+const A=Object.assign({der:'A',izq:'C',bra:'D',inv:false,gir:false,pan:'1',fre:'0'},lee('ajustes',{}));
+async function configura(){const s=A.inv?-1:1;await pide(`k ${A.der} ${s} ${A.izq} ${-s} ${A.bra}`);await pide('r '+A.pan);await pide('e '+A.fre)}
 const topes=()=>pide('h',20000);               // Charlie busca hasta dónde llegan sus brazos
 for(const k of['der','izq','bra'])for(const p of'ABCDEF')$('#a-'+k).append(el('option',{value:p},'Conector '+p));
-for(const k of['der','izq','bra','pan','inv','gir']){
+for(const k of['der','izq','bra','pan','fre','inv','gir']){
   const x=$('#a-'+k),c=x.type==='checkbox';
   if(c)x.checked=A[k];else x.value=A[k];
   x.onchange=()=>{A[k]=c?x.checked:x.value;guarda('ajustes',A);if(pulso)configura().then(()=>k==='bra'&&topes()).catch(()=>{})};
@@ -155,8 +166,8 @@ function sostiene(arranca,orden,alto){
     if(activo)return;
     if(!pulso){aviso('Primero toca Conectar.');return}
     activo=true;arranca&&arranca();
-    try{while(activo&&pulso){await linea('0 '+orden());await espera(90)}}catch(_){}
-    activo=false;if(pulso)linea('0 '+alto).catch(()=>{});
+    try{while(activo&&pulso){const o=orden();graba(o);await linea('0 '+o);await espera(90)}}catch(_){}
+    activo=false;graba(alto);if(pulso)linea('0 '+alto).catch(()=>{});
   },no:()=>{activo=false}};
 }
 let jv=30,jx=0,jy=0,bailando=false,ojosOn=false,jb=0,js=0;
@@ -229,8 +240,13 @@ $('#luz').onchange=()=>haz(luz($('#luz').value));
 /* ---------- Sensores ---------- */
 const MUESTRA={rojo:'#d92525',amarillo:'#ffd21f',verde:'#1c9a4b',azul:'#1d5fd1',blanco:'#fff',nada:'#94a3b8'};
 function sensores(p){
-  S.dist=+p[1];S.color=p[2];S.derecho=+p[6];S.mv=+p[7];S.motores={};
+  S.t=Date.now();S.dist=+p[1];S.color=p[2];S.derecho=+p[6];S.mv=+p[7];S.motores={};
   if(p[8]&&p[8]!=='-')for(const x of p[8].split(','))S.motores[x[0]]=+x.slice(1);
+  if(+p[9])S.sacT=Date.now();
+  if(p[10]&&p[10]!=='-')S.btnT=Date.now();
+  S.rumbo=+p[11]||0;
+  const pila=S.mv>7700?'Llena':S.mv>7200?'Bien':S.mv>6800?'Baja':'Cárgalo';
+  if(pila!==S.pila){S.pila=pila;$('#pila').textContent='🔋 '+pila}
   if($('#p-sensores').hidden)return;
   const ve=S.dist>=0&&S.dist<2000;
   $('#d-dist').textContent=S.dist<0?'Sin sensor':ve?Math.round(S.dist/10)+' cm':'Nada cerca';
@@ -238,7 +254,7 @@ function sensores(p){
   $('#d-color').textContent=S.color==='-'?'Sin sensor':S.color[0].toUpperCase()+S.color.slice(1);
   $('#muestra').style.background=MUESTRA[S.color]||'#94a3b8';
   $('#d-incl').textContent=S.derecho<82?'Ladeado':'Derecho';
-  $('#d-bat').textContent=S.mv>7700?'Llena':S.mv>7200?'Bien':S.mv>6800?'Baja':'Cárgalo';
+  $('#d-bat').textContent=pila;
   $('#d-mv').textContent=(S.mv/1000).toFixed(1)+' voltios';
   $('#d-mot').replaceChildren(...Object.entries(S.motores).map(([k,v])=>el('div',{class:'dato'},
     el('div',{},'Motor '+k,el('small',{},{[A.der]:'Pierna derecha',[A.izq]:'Pierna izquierda',[A.bra]:'Brazos y cabeza'}[k]||'Sin asignar')),el('b',{},v+'°'))));
@@ -247,15 +263,18 @@ function sensores(p){
 /* ---------- Bloques ---------- */
 const sel=o=>({k:'sel',o}),nu=(min,max,paso,u)=>({k:'num',min,max,paso,u});
 const iguales=l=>Object.fromEntries(l.map(c=>[c,c]));
-const cond={si:sel({cerca:'ve algo a menos de',lejos:'no ve nada a menos de',color:'ve el color',ladeado:'está ladeado',derecho:'está derecho'}),
+const cond={si:sel({cerca:'ve algo a menos de',lejos:'no ve nada a menos de',color:'ve el color',sacude:'lo sacuden',boton:'aprietan su botón',ladeado:'está ladeado',derecho:'está derecho',suerte:'cae águila (al azar)'}),
   cm:{...nu(3,150,1,'cm'),ver:v=>v.si==='cerca'||v.si==='lejos'},col:{...sel(iguales(COLORES)),ver:v=>v.si==='color'}};
 const cd={si:'cerca',cm:15,col:'verde'};
 const T={                                             // c: categoría, n: nombre, f: campos, d: valores, h/e: listas de adentro
   camina:{c:'mov',n:'Caminar',f:{dir:sel({a:'adelante',b:'atrás'}),seg:nu(.2,10,.1,'s'),vel:nu(10,80,5,'%')},d:{dir:'a',seg:1,vel:30}},
   gira:{c:'mov',n:'Girar',f:{dir:sel({i:'a la izquierda',d:'a la derecha'}),seg:nu(.2,10,.1,'s'),vel:nu(10,80,5,'%')},d:{dir:'d',seg:1,vel:30}},
+  exacto:{c:'mov',n:'Giro exacto',f:{gr:nu(-720,720,5,'°'),vel:nu(10,60,5,'%')},d:{gr:90,vel:25}},
+  camhasta:{c:'mov',n:'Caminar hasta que',f:{...cond,vel:nu(10,60,5,'%')},d:{...cd,vel:30}},
   brazos:{c:'mov',n:'Mover brazos',f:{pos:sel({izq:'sube el izquierdo',der:'sube el derecho',medio:'los dos en medio'}),vel:nu(10,100,10,'%')},d:{pos:'izq',vel:70}},
   motor:{c:'mov',n:'Mover motor',f:{p:sel(iguales([...'ABCDEF'])),gr:nu(-720,720,5,'°'),vel:nu(10,100,10,'%')},d:{p:'B',gr:90,vel:40}},
   baile:{c:'mov',n:'Bailar',f:{b:sel(BAILES)},d:{b:'cucaracha'}},
+  habla:{c:'exp',n:'Decir',f:{x:{k:'txt'}},d:{x:'¡Hola!'}},
   cara:{c:'exp',n:'Poner cara',f:{x:sel(iguales(Object.keys(CARAS)))},d:{x:'Feliz'}},
   dibujo:{c:'exp',n:'Mostrar dibujo',f:{x:{k:'dib'}},d:{x:CARAS.Feliz}},
   texto:{c:'exp',n:'Escribir',f:{x:{k:'txt'}},d:{x:'HOLA'}},
@@ -277,12 +296,19 @@ const EJEMPLOS={
     nuevo('si',{si:'color',col:'verde'},[nuevo('cara'),nuevo('camina',{seg:.6})]),
     nuevo('si',{si:'color',col:'rojo'},[nuevo('cara',{x:'Enojado'}),nuevo('nota',{x:'Do',seg:.4})]),
     nuevo('si',{si:'color',col:'azul'},[nuevo('baile')])])],
+  Explorador:[nuevo('habla',{x:'¡Voy a explorar!'}),nuevo('siempre',{},[nuevo('camhasta',{si:'cerca',cm:30}),nuevo('cara',{x:'Sorpresa'}),nuevo('camina',{dir:'b',seg:.5}),nuevo('exacto',{gr:120}),nuevo('cara')])],
   Guardián:[nuevo('siempre',{},[nuevo('cara',{x:'Dormido'}),nuevo('hasta',{si:'cerca',cm:20}),nuevo('cara',{x:'Sorpresa'}),
     nuevo('nota',{x:'Do agudo',seg:.3}),nuevo('camina',{dir:'b',seg:.7}),nuevo('hasta',{si:'lejos',cm:30})])]
 };
 const copia=x=>JSON.parse(JSON.stringify(x));
+// Un valor que no corresponde al campo se cambia por el normal.
+const sano=(t,v)=>Object.fromEntries(Object.entries(t.f).map(([k,f])=>{
+  const x=v[k],ok=f.k==='sel'?typeof x==='string'&&Object.hasOwn(f.o,x):f.k==='num'?typeof x==='number'&&x>=f.min&&x<=f.max:
+    typeof x==='string'&&(f.k==='dib'?/^\d{25}$/.test(x):f.k==='col'?/^#[0-9a-f]{6}$/i.test(x):x.length<=30);
+  return[k,ok?x:t.d[k]];
+}));
 // Descarta lo que no reconozca, para que un programa dañado no trabe la página.
-const revisa=l=>(Array.isArray(l)?l:[]).filter(b=>b&&Object.hasOwn(T,b.t)).map(b=>nuevo(b.t,b.v,revisa(b.h),revisa(b.e)));
+const revisa=l=>(Array.isArray(l)?l:[]).filter(b=>b&&Object.hasOwn(T,b.t)).map(b=>nuevo(b.t,sano(T[b.t],b.v||{}),revisa(b.h),revisa(b.e)));
 let prog=revisa(lee('actual',EJEMPLOS.Saludar)),nombre=String(lee('nombre','Saludar')),abierto=null;
 const vistas=new Map();
 function cambia(){guarda('actual',prog);guarda('nombre',nombre)}
@@ -341,6 +367,11 @@ function programas(nota=''){
     return el('div',{class:'fila'},el('button',{style:'flex:1;text-align:left',onclick:()=>carga(n,g[n])},n),q);
   };
   hoja(el('h2',{},'Guardar este programa'),el('div',{class:'fila'},i,el('button',{class:'sen',onclick:salva},'Guardar')),m,
+    el('button',{style:'width:100%',onclick:async()=>{
+      const u=location.origin+location.pathname+'#p='+encodeURIComponent(btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify([nombre||'Programa',prog]))))),c=el('input',{class:'txt',readonly:true,value:u,'aria-label':'Enlace del programa'});
+      m.replaceChildren('Copia este enlace y mándalo. Se abre en Bluefy.',c);
+      try{if(navigator.share)await navigator.share({title:'Programa para Charlie',url:u});else{await navigator.clipboard.writeText(u);m.replaceChildren('Enlace copiado. Mándalo a quien quieras.',c)}}catch(_){c.select()}
+    }},'Compartir este programa'),
     el('h2',{},'Mis programas'),nombres.length?el('div',{class:'g'},...nombres.map(renglon)):el('p',{class:'nota'},'Todavía no guardas ninguno.'),
     el('h2',{},'Empezar con'),el('div',{class:'g g2'},el('button',{onclick:()=>carga('',[])},'En blanco'),...Object.entries(EJEMPLOS).map(([n,p])=>el('button',{onclick:()=>carga(n,p)},n))));
 }
@@ -349,8 +380,8 @@ $('#progs').onclick=()=>programas();
 /* ---------- Ejecutar ---------- */
 let turno=0,corriendo=false;
 function apagaMarca(){$$('.activo').forEach(x=>x.classList.remove('activo'))}
-function detenProg(){turno++;if(!corriendo)return;corriendo=false;$('#corre').textContent='▶ Ejecutar';apagaMarca()}
-const cumple=v=>({cerca:S.dist>=0&&S.dist<v.cm*10,lejos:S.dist>=v.cm*10,color:S.color===v.col,ladeado:S.derecho<82,derecho:S.derecho>=82})[v.si];
+function detenProg(){turno++;if(!corriendo)return;corriendo=false;$('#corre').textContent='▶ Ejecutar';apagaMarca();finJuego()}
+const cumple=v=>({cerca:S.dist>=0&&S.dist<v.cm*10,lejos:S.dist>=v.cm*10,color:S.color===v.col,ladeado:S.derecho<82,derecho:S.derecho>=82,sacude:v.si==='sacude'&&reciente('sacT'),boton:v.si==='boton'&&reciente('btnT'),suerte:Math.random()<.5})[v.si];
 async function ejecuta(p){
   if(!pulso)return aviso('Primero toca Conectar.');
   detenProg();aviso('');
@@ -361,6 +392,13 @@ async function ejecuta(p){
   const acc={
     camina:v=>{const x=v.dir==='a'?1:-1;return pide(camina(x,x,v.vel,v.seg))},
     gira:v=>{const x=v.dir==='i'?1:-1;return pide(camina(x,-x,v.vel,v.seg))},
+    exacto:v=>v.gr?pide(giro(v.gr,v.vel*8),30000):null,
+    camhasta:async v=>{
+      if(['cerca','lejos'].includes(v.si))await pide('p 100 900');
+      while(!cumple(v)){await linea('0 '+camina(1,1,v.vel,.4));await duerme(90)}
+      await pide('w 0 0 0');
+    },
+    habla:async v=>{await habla(v.x,()=>yo===turno)},
     brazos:v=>pide(`p ${{izq:100,medio:50,der:0}[v.pos]??50} ${v.vel*10}`,40000),
     motor:v=>pide(`g ${v.p} ${Math.round(v.gr)} ${v.vel*10}`,25000),
     baile:v=>pide('b '+v.b,90000),
@@ -393,4 +431,23 @@ function pestana(p){
 }
 $$('nav button').forEach(b=>b.onclick=()=>pestana(b.dataset.p));
 pestana('jugar');pinta();
+// Programa que llegó en un enlace compartido
+if(location.hash.startsWith('#p=')){
+  try{
+    const[n,p]=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(decodeURIComponent(location.hash.slice(3))),c=>c.charCodeAt(0))));
+    const nuevoProg=revisa(p),g=lee('programas',{});
+    // El programa que estaba en pantalla no se pierde.
+    if(prog.length&&![...Object.values(g),...Object.values(EJEMPLOS)].some(x=>JSON.stringify(revisa(x))===JSON.stringify(prog))){g['Anterior: '+(nombre||'sin nombre')]=prog;guarda('programas',g)}
+    prog=nuevoProg;nombre=String(n).slice(0,40);cambia();pinta();pestana('programa');aviso('Abriste un programa compartido: '+nombre+'.');
+  }catch(_){aviso('Ese enlace de programa está incompleto.')}
+  history.replaceState(null,'',location.pathname+location.search);
+}
+// Modo niño
+function modoNino(si){document.body.classList.toggle('nino',si);$('#a-nin').checked=si;guarda('nino',si);if(si)pestana('jugar')}
+$('#a-nin').onchange=()=>modoNino($('#a-nin').checked);
+{let r;const t=$('header h1');t.onpointerdown=()=>{r=setTimeout(()=>{if(document.body.classList.contains('nino')){modoNino(false);pestana('ajustes')}},3000)};t.onpointerup=t.onpointercancel=t.onpointerleave=()=>clearTimeout(r);t.oncontextmenu=e=>e.preventDefault()}
+if(lee('nino',false))modoNino(true);
+// La pantalla no se apaga mientras Charlie está conectado, si el navegador lo permite.
+const despierta=async()=>{try{if(pulso&&document.visibilityState==='visible')await navigator.wakeLock.request('screen')}catch(_){}};
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){if(pulso){detenProg();linea('0 s').catch(()=>{})}}else{despierta();if(pulso)setTimeout(()=>{if(pulso&&Date.now()-S.t>2500)perdido()},2500)}});
 setTimeout(()=>{if(!navigator.bluetooth)aviso('Para mover a Charlie, abre esta página en la app Bluefy.')},1500);

@@ -53,7 +53,7 @@ grid-template-areas:"vel vel" "caras caras" "bi bd" "pal dia";-webkit-user-selec
 #p-jugar *{touch-action:none}
 #p-jugar button{color:var(--tinta)}
 #jvel{grid-area:vel;display:flex;gap:6px;background:#0f1729;padding:5px;border-radius:16px}#jvel button{background:transparent;color:#fff;min-width:116px}#jvel button[aria-pressed=true]{background:var(--ama);color:var(--tinta)}
-#jcaras{grid-area:caras;display:flex;gap:8px}#jcaras button{padding:7px;background:#33415f}#jcaras .mini{grid-template-columns:repeat(5,8px)}#jcaras .mini i{height:8px}
+#jmedio{grid-area:caras;display:flex;flex-direction:column;gap:12px;align-items:center}#jcaras{display:flex;gap:8px}#jcaras button{padding:7px;background:#33415f}#jcaras .mini{grid-template-columns:repeat(5,8px)}#jcaras .mini i{height:8px}
 #p-jugar .hombro{width:100%;min-height:68px;font-size:17px;background:#5b9bff}#bi{grid-area:bi;border-radius:30px 12px 12px 12px}#bd{grid-area:bd;border-radius:12px 30px 12px 12px}
 #palanca{grid-area:pal;position:relative;width:100%;max-width:190px;aspect-ratio:1;border-radius:50%;background:#0f1729;border:5px solid #3d4d70}
 #palanca::before,#palanca::after{content:"";position:absolute;background:#26324f;border-radius:6px}#palanca::before{left:46%;width:8%;top:10%;bottom:10%}#palanca::after{top:46%;height:8%;left:10%;right:10%}
@@ -61,20 +61,41 @@ grid-template-areas:"vel vel" "caras caras" "bi bd" "pal dia";-webkit-user-selec
 #rombo{grid-area:dia;position:relative;width:100%;max-width:190px;aspect-ratio:1}
 #rombo button{position:absolute;width:41%;height:41%;padding:0;border-radius:50%;font-size:12px;line-height:1.15;box-shadow:0 4px 0 rgba(0,0,0,.35)}#rombo button span{display:block;font-size:25px}
 #rombo button:nth-child(1){left:29.5%;top:0;background:#ffc800}#rombo button:nth-child(2){right:0;top:29.5%;background:#ff8f8f}#rombo button:nth-child(3){left:29.5%;bottom:0;background:#6fdc9a}#rombo button:nth-child(4){left:0;top:29.5%;background:#c9a2ff}
-nav{gap:2px;padding-left:4px;padding-right:4px}nav button{min-width:0;font-size:13.5px;padding:4px 1px}
+nav{gap:2px;padding-left:4px;padding-right:4px}nav button{min-width:0;font-size:11.5px;line-height:1.2;padding:4px 0}nav button span{display:block;font-size:20px}
+.cartas{grid-template-columns:repeat(auto-fill,minmax(104px,1fr))}.carta{min-height:104px;font-size:14.5px;line-height:1.2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;border-radius:18px;box-shadow:0 3px 0 var(--raya)}.carta span{font-size:36px;line-height:1}
+#dice{background:var(--tinta);color:#fff;border-radius:20px;padding:20px;font-size:22px;font-weight:650;line-height:1.3;min-height:104px;display:flex;align-items:center;justify-content:center;text-align:center;margin:10px 0}
+#jx .marca{font-size:20px;font-weight:700;text-align:center;margin:12px 0}#jx .ops button,#jx .grande{min-height:72px;font-size:18px}#jx .grande{width:100%;background:var(--ama)}
+.simon{min-height:120px!important;filter:saturate(.75) brightness(.82);border:6px solid transparent;border-radius:22px;touch-action:none}.simon.on,.simon:active{filter:brightness(1.12) saturate(1.3);border-color:var(--tinta)}
+.carta.hecha::after{content:"⭐";position:absolute;top:4px;right:6px;font-size:15px}.carta{position:relative}
+.teclas{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.teclas button{min-height:84px;font-size:17px;border-radius:16px;touch-action:none}#pentagrama{min-height:44px;font-size:17px;text-align:center;overflow-wrap:anywhere}
+body.nino nav button:not([data-p=jugar]):not([data-p=juegos]){display:none}body.nino .adulto{display:none}
+#cinta{display:flex;gap:8px}#cinta button{min-width:126px;background:#33415f;color:#fff!important}#graba[aria-pressed=true]{background:var(--rojo)!important}
 @media (orientation:landscape) and (max-height:520px){body.juega{padding-bottom:0}body.juega nav{display:none}body.juega main{max-width:none;padding:8px calc(10px + env(safe-area-inset-right)) 8px calc(10px + env(safe-area-inset-left))}
 body.juega header{padding-top:4px;padding-bottom:4px}#p-jugar{min-height:0;grid-template-columns:200px 1fr 200px;grid-template-areas:"bi vel bd" "pal caras dia";padding:10px;gap:8px 14px}#p-jugar .hombro{min-height:52px}#jcaras{flex-wrap:wrap;justify-content:center}}
 </style></head><body>
-<header><h1>Charlie</h1><div id="estado" role="status">Sin conexión</div><button id="con">Conectar</button><button id="alto" hidden>Detener</button></header>
+<header><h1>Charlie</h1><div id="estado" role="status">Sin conexión</div><span id="pila" style="font-size:14px;white-space:nowrap"></span><button id="con">Conectar</button><button id="alto" hidden>Detener</button></header>
 <main>
 <p id="aviso" role="alert" hidden></p>
 
 <section id="p-jugar" aria-label="Control para jugar">
 <div id="jvel"><button aria-pressed="true" data-v="30">🐢 Lento</button><button aria-pressed="false" data-v="60">🐇 Rápido</button></div>
-<div id="jcaras"></div>
+<div id="jmedio"><div id="jcaras"></div><div id="cinta"><button id="graba" aria-pressed="false">● Grabar</button><button id="repite">▶ Repetir</button></div></div>
 <button class="hombro" id="bi" data-a="1">▲ Brazo izq.</button><button class="hombro" id="bd" data-a="-1">Brazo der. ▲</button>
 <div id="palanca" role="application" aria-label="Palanca para mover a Charlie"><div id="bola"></div></div>
 <div id="rombo"><button id="jbaila"><span>🎵</span>Bailar</button><button id="jsaluda"><span>👋</span>Saludar</button><button id="jluz"><span>💡</span>Luces</button><button id="jsuena"><span>📣</span>Sonido</button></div>
+</section>
+
+<section id="p-juegos" hidden>
+<div id="menu">
+<h2>¿A qué jugamos?</h2>
+<div class="g cartas"></div>
+<div class="adulto"><h2>Voz de Charlie</h2>
+<div class="g g2"><label>¿Cómo te llamas?<input class="txt" id="v-nombre" maxlength="20" autocomplete="off" placeholder="Tu nombre"></label>
+<label>Su voz<select class="txt" id="v-voz"><option value="robot">Robotito</option><option value="normal">Normal</option><option value="grave">Robot grande</option><option value="pitidos">Solo pitidos</option></select></label></div>
+<p class="nota">La voz sale de este teléfono y Charlie mueve la boca. Sube el volumen y quita el modo silencio.</p></div>
+</div>
+<div id="jugando" hidden><div class="fila"><h2 id="jnom" style="flex:1;margin:0"></h2><button id="jfin">Terminar</button></div>
+<p id="dice" aria-live="polite"></p><div id="jx"></div></div>
 </section>
 
 <section id="p-control" hidden>
@@ -124,13 +145,18 @@ body.juega header{padding-top:4px;padding-bottom:4px}#p-jugar{min-height:0;grid-
 <label class="fila"><input type="checkbox" id="a-inv"> Camina al revés</label>
 <label class="fila"><input type="checkbox" id="a-gir"> Gira al revés</label>
 <label for="a-pan">Posición de la pantalla</label><select class="txt" id="a-pan"><option value="0">Normal</option><option value="1">Girada a la derecha</option><option value="2">De cabeza</option><option value="3">Girada a la izquierda</option></select>
+<label for="a-fre">Freno automático</label><select class="txt" id="a-fre"><option value="0">Apagado</option><option value="120">Se detiene a 12 cm</option><option value="200">Se detiene a 20 cm</option><option value="350">Se detiene a 35 cm</option></select>
+<p class="nota">Sus ojos están en la mano izquierda: funciona con ese brazo arriba. No ve la orilla de una mesa.</p>
+<h2>Modo niño</h2>
+<label class="fila"><input type="checkbox" id="a-nin"> Mostrar solo Jugar y Juegos</label>
+<p class="nota">Para salir, mantén presionado el nombre “Charlie” de arriba durante 3 segundos.</p>
 <h2>Probar un motor</h2>
 <div class="g g3" id="a-prueba"></div><p class="nota">Cada botón gira un poco ese motor, para saber qué mueve.</p>
 </section>
 </main>
-<nav role="tablist"><button role="tab" data-p="jugar">Jugar</button><button role="tab" data-p="control">Control</button><button role="tab" data-p="sensores">Sensores</button><button role="tab" data-p="programa">Programar</button><button role="tab" data-p="ajustes">Ajustes</button></nav>
+<nav role="tablist"><button role="tab" data-p="jugar"><span aria-hidden="true">🎮</span>Jugar</button><button role="tab" data-p="juegos"><span aria-hidden="true">⭐</span>Juegos</button><button role="tab" data-p="control"><span aria-hidden="true">🕹️</span>Control</button><button role="tab" data-p="programa"><span aria-hidden="true">🧩</span>Programar</button><button role="tab" data-p="sensores"><span aria-hidden="true">👀</span>Sensores</button><button role="tab" data-p="ajustes"><span aria-hidden="true">⚙️</span>Ajustes</button></nav>
 <div id="hoja" hidden><div role="dialog" aria-modal="true"></div></div>
-<script>const PROGRAMA='@@PROGRAMA@@';</script>
+<script>const PROGRAMA='@@PROGRAMA@@',VERSION='@@VERSION@@';</script>
 <script>
 @@GUION@@
 </script></body></html>

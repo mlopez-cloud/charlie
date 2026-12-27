@@ -53,7 +53,7 @@ grid-template-areas:"vel vel" "caras caras" "bi bd" "pal dia";-webkit-user-selec
 #p-jugar *{touch-action:none}
 #p-jugar button{color:var(--tinta)}
 #jvel{grid-area:vel;display:flex;gap:6px;background:#0f1729;padding:5px;border-radius:16px}#jvel button{background:transparent;color:#fff;min-width:116px}#jvel button[aria-pressed=true]{background:var(--ama);color:var(--tinta)}
-#jcaras{grid-area:caras;display:flex;gap:8px}#jcaras button{padding:7px;background:#33415f}#jcaras .mini{grid-template-columns:repeat(5,8px)}#jcaras .mini i{height:8px}
+#jmedio{grid-area:caras;display:flex;flex-direction:column;gap:12px;align-items:center}#jcaras{display:flex;gap:8px}#jcaras button{padding:7px;background:#33415f}#jcaras .mini{grid-template-columns:repeat(5,8px)}#jcaras .mini i{height:8px}
 #p-jugar .hombro{width:100%;min-height:68px;font-size:17px;background:#5b9bff}#bi{grid-area:bi;border-radius:30px 12px 12px 12px}#bd{grid-area:bd;border-radius:12px 30px 12px 12px}
 #palanca{grid-area:pal;position:relative;width:100%;max-width:190px;aspect-ratio:1;border-radius:50%;background:#0f1729;border:5px solid #3d4d70}
 #palanca::before,#palanca::after{content:"";position:absolute;background:#26324f;border-radius:6px}#palanca::before{left:46%;width:8%;top:10%;bottom:10%}#palanca::after{top:46%;height:8%;left:10%;right:10%}
@@ -61,20 +61,41 @@ grid-template-areas:"vel vel" "caras caras" "bi bd" "pal dia";-webkit-user-selec
 #rombo{grid-area:dia;position:relative;width:100%;max-width:190px;aspect-ratio:1}
 #rombo button{position:absolute;width:41%;height:41%;padding:0;border-radius:50%;font-size:12px;line-height:1.15;box-shadow:0 4px 0 rgba(0,0,0,.35)}#rombo button span{display:block;font-size:25px}
 #rombo button:nth-child(1){left:29.5%;top:0;background:#ffc800}#rombo button:nth-child(2){right:0;top:29.5%;background:#ff8f8f}#rombo button:nth-child(3){left:29.5%;bottom:0;background:#6fdc9a}#rombo button:nth-child(4){left:0;top:29.5%;background:#c9a2ff}
-nav{gap:2px;padding-left:4px;padding-right:4px}nav button{min-width:0;font-size:13.5px;padding:4px 1px}
+nav{gap:2px;padding-left:4px;padding-right:4px}nav button{min-width:0;font-size:11.5px;line-height:1.2;padding:4px 0}nav button span{display:block;font-size:20px}
+.cartas{grid-template-columns:repeat(auto-fill,minmax(104px,1fr))}.carta{min-height:104px;font-size:14.5px;line-height:1.2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;border-radius:18px;box-shadow:0 3px 0 var(--raya)}.carta span{font-size:36px;line-height:1}
+#dice{background:var(--tinta);color:#fff;border-radius:20px;padding:20px;font-size:22px;font-weight:650;line-height:1.3;min-height:104px;display:flex;align-items:center;justify-content:center;text-align:center;margin:10px 0}
+#jx .marca{font-size:20px;font-weight:700;text-align:center;margin:12px 0}#jx .ops button,#jx .grande{min-height:72px;font-size:18px}#jx .grande{width:100%;background:var(--ama)}
+.simon{min-height:120px!important;filter:saturate(.75) brightness(.82);border:6px solid transparent;border-radius:22px;touch-action:none}.simon.on,.simon:active{filter:brightness(1.12) saturate(1.3);border-color:var(--tinta)}
+.carta.hecha::after{content:"⭐";position:absolute;top:4px;right:6px;font-size:15px}.carta{position:relative}
+.teclas{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.teclas button{min-height:84px;font-size:17px;border-radius:16px;touch-action:none}#pentagrama{min-height:44px;font-size:17px;text-align:center;overflow-wrap:anywhere}
+body.nino nav button:not([data-p=jugar]):not([data-p=juegos]){display:none}body.nino .adulto{display:none}
+#cinta{display:flex;gap:8px}#cinta button{min-width:126px;background:#33415f;color:#fff!important}#graba[aria-pressed=true]{background:var(--rojo)!important}
 @media (orientation:landscape) and (max-height:520px){body.juega{padding-bottom:0}body.juega nav{display:none}body.juega main{max-width:none;padding:8px calc(10px + env(safe-area-inset-right)) 8px calc(10px + env(safe-area-inset-left))}
 body.juega header{padding-top:4px;padding-bottom:4px}#p-jugar{min-height:0;grid-template-columns:200px 1fr 200px;grid-template-areas:"bi vel bd" "pal caras dia";padding:10px;gap:8px 14px}#p-jugar .hombro{min-height:52px}#jcaras{flex-wrap:wrap;justify-content:center}}
 </style></head><body>
-<header><h1>Charlie</h1><div id="estado" role="status">Sin conexión</div><button id="con">Conectar</button><button id="alto" hidden>Detener</button></header>
+<header><h1>Charlie</h1><div id="estado" role="status">Sin conexión</div><span id="pila" style="font-size:14px;white-space:nowrap"></span><button id="con">Conectar</button><button id="alto" hidden>Detener</button></header>
 <main>
 <p id="aviso" role="alert" hidden></p>
 
 <section id="p-jugar" aria-label="Control para jugar">
 <div id="jvel"><button aria-pressed="true" data-v="30">🐢 Lento</button><button aria-pressed="false" data-v="60">🐇 Rápido</button></div>
-<div id="jcaras"></div>
+<div id="jmedio"><div id="jcaras"></div><div id="cinta"><button id="graba" aria-pressed="false">● Grabar</button><button id="repite">▶ Repetir</button></div></div>
 <button class="hombro" id="bi" data-a="1">▲ Brazo izq.</button><button class="hombro" id="bd" data-a="-1">Brazo der. ▲</button>
 <div id="palanca" role="application" aria-label="Palanca para mover a Charlie"><div id="bola"></div></div>
 <div id="rombo"><button id="jbaila"><span>🎵</span>Bailar</button><button id="jsaluda"><span>👋</span>Saludar</button><button id="jluz"><span>💡</span>Luces</button><button id="jsuena"><span>📣</span>Sonido</button></div>
+</section>
+
+<section id="p-juegos" hidden>
+<div id="menu">
+<h2>¿A qué jugamos?</h2>
+<div class="g cartas"></div>
+<div class="adulto"><h2>Voz de Charlie</h2>
+<div class="g g2"><label>¿Cómo te llamas?<input class="txt" id="v-nombre" maxlength="20" autocomplete="off" placeholder="Tu nombre"></label>
+<label>Su voz<select class="txt" id="v-voz"><option value="robot">Robotito</option><option value="normal">Normal</option><option value="grave">Robot grande</option><option value="pitidos">Solo pitidos</option></select></label></div>
+<p class="nota">La voz sale de este teléfono y Charlie mueve la boca. Sube el volumen y quita el modo silencio.</p></div>
+</div>
+<div id="jugando" hidden><div class="fila"><h2 id="jnom" style="flex:1;margin:0"></h2><button id="jfin">Terminar</button></div>
+<p id="dice" aria-live="polite"></p><div id="jx"></div></div>
 </section>
 
 <section id="p-control" hidden>
@@ -124,13 +145,18 @@ body.juega header{padding-top:4px;padding-bottom:4px}#p-jugar{min-height:0;grid-
 <label class="fila"><input type="checkbox" id="a-inv"> Camina al revés</label>
 <label class="fila"><input type="checkbox" id="a-gir"> Gira al revés</label>
 <label for="a-pan">Posición de la pantalla</label><select class="txt" id="a-pan"><option value="0">Normal</option><option value="1">Girada a la derecha</option><option value="2">De cabeza</option><option value="3">Girada a la izquierda</option></select>
+<label for="a-fre">Freno automático</label><select class="txt" id="a-fre"><option value="0">Apagado</option><option value="120">Se detiene a 12 cm</option><option value="200">Se detiene a 20 cm</option><option value="350">Se detiene a 35 cm</option></select>
+<p class="nota">Sus ojos están en la mano izquierda: funciona con ese brazo arriba. No ve la orilla de una mesa.</p>
+<h2>Modo niño</h2>
+<label class="fila"><input type="checkbox" id="a-nin"> Mostrar solo Jugar y Juegos</label>
+<p class="nota">Para salir, mantén presionado el nombre “Charlie” de arriba durante 3 segundos.</p>
 <h2>Probar un motor</h2>
 <div class="g g3" id="a-prueba"></div><p class="nota">Cada botón gira un poco ese motor, para saber qué mueve.</p>
 </section>
 </main>
-<nav role="tablist"><button role="tab" data-p="jugar">Jugar</button><button role="tab" data-p="control">Control</button><button role="tab" data-p="sensores">Sensores</button><button role="tab" data-p="programa">Programar</button><button role="tab" data-p="ajustes">Ajustes</button></nav>
+<nav role="tablist"><button role="tab" data-p="jugar"><span aria-hidden="true">🎮</span>Jugar</button><button role="tab" data-p="juegos"><span aria-hidden="true">⭐</span>Juegos</button><button role="tab" data-p="control"><span aria-hidden="true">🕹️</span>Control</button><button role="tab" data-p="programa"><span aria-hidden="true">🧩</span>Programar</button><button role="tab" data-p="sensores"><span aria-hidden="true">👀</span>Sensores</button><button role="tab" data-p="ajustes"><span aria-hidden="true">⚙️</span>Ajustes</button></nav>
 <div id="hoja" hidden><div role="dialog" aria-modal="true"></div></div>
-<script>const PROGRAMA='2hoAAF9fbWFpbl9fAE0GAB+BVAoUY2hhcmxpZS5weQAPFkludmVudG9ySHViABpweWJyaWNrcy5odWJzABJQVVBEZXZpY2UAJHB5YnJpY2tzLmlvZGV2aWNlcwAKQ29sb3IAEkRpcmVjdGlvbgAIUG9ydAAIU2lkZQAIU3RvcAAmcHlicmlja3MucGFyYW1ldGVycwAWQ29sb3JTZW5zb3IACk1vdG9yACBVbHRyYXNvbmljU2Vuc29yACZweWJyaWNrcy5wdXBkZXZpY2VzAAxNYXRyaXgAElN0b3BXYXRjaAAId2FpdAAccHlicmlja3MudG9vbHMACHBvbGwADnVzZWxlY3QACnN0ZGluAAh1c3lzAAJBAAJCAAJDAAJEAAJFAAJGAAZUT1AAClJJR0hUAAxCT1RUT00ACExFRlQAgU0IaW5mbwCBNxByZWdpc3RlcgAGUkVEAAhyb2pvAAxZRUxMT1cAEGFtYXJpbGxvAApHUkVFTgAKdmVyZGUACEJMVUUACGF6dWwACldISVRFAAxibGFuY28AEmN1Y2FyYWNoYQAUZXN0cmVsbGl0YQAObmF2aWRhZAAOc3BlYWtlcgAMdm9sdW1lAA5kaXNwbGF5ABZvcmllbnRhdGlvbgAGaW11ABhhY2NlbGVyYXRpb24ACmxpc3RvAAOBUQItAAh0aW1lAIF7B4Ijgi0IZG9uZQAIY2hhcgAGb2ZmAA5sYWRlYWRvAAJUABBkaXN0YW5jZQAOYmF0dGVyeQAOdm9sdGFnZQACLAAEZGkAAmYADGRpYnVqYQAIaWNvbgAKc3VlbmEACGJlZXAACmNhbGxhABhwYXJhX3BpZXJuYXMADGNhbWluYQAGcnVuAAhnaXJhAAphbmdsZQAScnVuX2FuZ2xlAApDT0FTVAAOYnJhem9fYQAUcnVuX3RhcmdldAAWYWNhYmFfYnVzY2EAAnQADnN0YWxsZWQACGNhc2EACmFiYWpvABBzZXR0aW5ncwAKdG9wZXMAEnBhcmFfdG9kbwCCR4ENCm9yZGVuAAJzAAJ3AAJhAIFxAnAAAmgAAmcAAmMACQJuAAJ2AAJsAApsaWdodAAEb24AAm8ADGxpZ2h0cwACYgAKcHVsc28ACGNhZGEACm5vdGFzAAJpAAZzaWcACHBhc28AAmsACmJyYXpvAAJyABhhdmFuemFfYmFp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';</script>
+<script>const PROGRAMA='HSAAAF9fbWFpbl9fAE0GAB+BbgwUY2hhcmxpZS5weQAPFkludmVudG9ySHViABpweWJyaWNrcy5odWJzABJQVVBEZXZpY2UAJHB5YnJpY2tzLmlvZGV2aWNlcwAMQnV0dG9uAApDb2xvcgASRGlyZWN0aW9uAAhQb3J0AAhTaWRlAAhTdG9wACZweWJyaWNrcy5wYXJhbWV0ZXJzABZDb2xvclNlbnNvcgAKTW90b3IAIFVsdHJhc29uaWNTZW5zb3IAJnB5YnJpY2tzLnB1cGRldmljZXMADE1hdHJpeAASU3RvcFdhdGNoAAh3YWl0ABxweWJyaWNrcy50b29scwAIcG9sbAAOdXNlbGVjdAAKc3RkaW4ACHVzeXMAAkEAAkIAAkMAAkQAAkUAAkYABlRPUAAKUklHSFQADEJPVFRPTQAITEVGVACBTQhpbmZvAIE3EHJlZ2lzdGVyAAZSRUQACHJvam8ADFlFTExPVwAQYW1hcmlsbG8ACkdSRUVOAAp2ZXJkZQAIQkxVRQAIYXp1bAAKV0hJVEUADGJsYW5jbwASY3VjYXJhY2hhABRlc3RyZWxsaXRhAA5uYXZpZGFkAA5zcGVha2VyAAx2b2x1bWUADmRpc3BsYXkAFm9yaWVudGF0aW9uAAZpbXUAGGFjY2VsZXJhdGlvbgAKbGlzdG8AA4FRAi0AEGYwNTcxN2NjAAh0aW1lACBhbmd1bGFyX3ZlbG9jaXR5AIF7B4Ijgi0IZG9uZQACZwAKZGVzZGUABmxpbQAKbGVudG8AAnMAgXEIY2hhcgAGb2ZmABBkaXN0YW5jZQAObGFkZWFkbwAOYnV0dG9ucwAOcHJlc3NlZAACVAAOYmF0dGVyeQAOdm9sdGFnZQACLAACSQAEZGkAAjAAAmYADGRpYnVqYQAIaWNvbgAKc3VlbmEACGJlZXAACmNhbGxhABhwYXJhX3BpZXJuYXMADmVzdG9yYmEACmFuZ2xlAAxjYW1pbmEABnJ1bgAIZ2lyYQAScnVuX2FuZ2xlAApDT0FTVAAOYnJhem9fYQAUcnVuX3RhcmdldAAWYWNhYmFfYnVzY2EAAnQADnN0YWxsZWQACGNhc2EACmFiYWpvABBzZXR0aW5ncwAKdG9wZXMAEnBhcmFfdG9kbwCCR4ENCm9yZGVuAAJ3AAJhAAJwAAJoAAJjAAkCbgAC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',VERSION='f05717cc';</script>
 <script>
 'use strict';
 const SERV='c5f50001-8280-46da-89f4-6d8051e4aeef',CANAL='c5f50002-8280-46da-89f4-6d8051e4aeef';
@@ -169,6 +195,7 @@ const u32=n=>[n&255,n>>8&255,n>>16&255,n>>>24&255];
 // Manda una orden y espera a que Charlie avise que la terminó.
 function pide(orden,ms=15000){
   if(!canal||!pulso){aviso('Primero toca Conectar.');return Promise.reject(new Error('sin conexión'))}
+  graba(orden);
   const n=++num;
   return new Promise((si,no)=>{
     const r=setTimeout(()=>{pend.delete(n);no(new Error('Charlie no respondió'))},ms);
@@ -195,45 +222,55 @@ function recibe(l){
   else if(l.includes('Error'))aviso('Falla en Charlie: '+l);
 }
 function limpia(){
-  clearInterval(pulso);pulso=null;canal=null;detenProg();
+  paraCinta();
+  clearInterval(pulso);pulso=null;canal=null;S.pila='';$('#pila').textContent='';detenProg();
   for(const x of [...pend.values()])x.no(new Error('sin conexión'));
   $('#con').hidden=false;$('#con').disabled=false;$('#alto').hidden=true;
 }
 function perdido(){
   if(!canal)return;
-  limpia();estado('Se perdió la conexión');
+  limpia();estado('Se perdió la conexión');aviso('Charlie se desconectó. Toca Conectar para volver a jugar.');
   try{aparato.gatt.disconnect()}catch(_){}
 }
 $('#con').onclick=async()=>{
+  despiertaVoz();
   aviso('');
   if(!navigator.bluetooth)return aviso('Este navegador no permite Bluetooth. Abre esta página en la app Bluefy.');
   $('#con').disabled=true;
   if(aparato)try{aparato.gatt.disconnect()}catch(_){}
-  let d;
-  try{d=await navigator.bluetooth.requestDevice({filters:[{services:[SERV]}]})}
+  let d,conocido=aparato;
+  try{d=conocido||await navigator.bluetooth.requestDevice({filters:[{services:[SERV]}]})}
   catch(_){$('#con').disabled=false;return aviso('No elegiste a Charlie. Si no aparece, presiona una vez su botón del centro y toca Conectar otra vez.')}
   try{
     if(aparato!==d)d.addEventListener('gattserverdisconnected',()=>{if(aparato===d)perdido()});
     aparato=d;estado('Conectando…');
-    canal=await(await(await d.gatt.connect()).getPrimaryService(SERV)).getCharacteristic(CANAL);
+    const g=await Promise.race([d.gatt.connect(),espera(conocido?7000:20000).then(()=>{throw new Error('no lo encontré cerca')})]);
+    canal=await(await g.getPrimaryService(SERV)).getCharacteristic(CANAL);
     canal.addEventListener('characteristicvaluechanged',llega);
     await canal.startNotifications();
     const p=Uint8Array.from(atob(PROGRAMA),c=>c.charCodeAt(0));
-    await manda([0]);await espera(500);
-    resto='';dec=new TextDecoder();
+    dec=new TextDecoder();
+    const arranca=ms=>new Promise((si,no)=>{resto='';listo=si;setTimeout(()=>no(new Error('Charlie no respondió')),ms);manda([1,0]).catch(no)});
+    await manda([0]);await espera(400);
+    // Si Charlie ya guarda esta misma versión, empieza de una vez.
+    let h=await arranca(2500).catch(()=>null);
+    if(!h||h[4]!==VERSION){
+    await manda([0]).catch(()=>{});await espera(500);
     await manda([3,...u32(0)]);
     for(let i=0;i<p.length;i+=150){
       estado('Preparando… '+Math.round(100*i/p.length)+'%');
       await manda([4,...u32(i),...p.slice(i,i+150)]);
     }
     await manda([3,...u32(p.length)]);
-    const l=new Promise((si,no)=>{listo=si;setTimeout(()=>no(new Error('Charlie no respondió')),8000)});
-    await manda([1,0]);
-    const h=await l;
-    pulso=setInterval(()=>linea('P').catch(()=>{}),1000);
+    h=await arranca(8000);
+    }
+    S.t=Date.now();
+    pulso=setInterval(()=>Date.now()-S.t>4500?perdido():linea('P').catch(()=>{}),1000);
     await linea('P');await configura();await pide('v '+$('#vol').value);
     estado('Acomodando los brazos…');await topes();
     $('#con').hidden=true;$('#con').disabled=false;$('#alto').hidden=false;estado('Conectado');
+    despierta();
+    if(V.nombre)habla(`¡Hola, ${V.nombre}!`,()=>!corriendo);
     const f=[];
     if(h[2]==='0')f.push('los ojos');
     if(h[3]==='0')f.push('el sensor de color');
@@ -242,17 +279,17 @@ $('#con').onclick=async()=>{
   }catch(e){
     const m=e&&e.message||String(e);
     limpia();try{d.gatt.disconnect()}catch(_){}
-    estado('Sin conexión');aviso('No se pudo conectar: '+m+'. Inténtalo otra vez.');
+    aparato=null;estado('Sin conexión');aviso('No se pudo conectar: '+m+'. Revisa que Charlie esté prendido y toca Conectar otra vez.');
   }
 };
 $('#alto').onclick=()=>{detenProg();haz('s')};
 
 /* ---------- Ajustes ---------- */
-const A=Object.assign({der:'A',izq:'C',bra:'D',inv:false,gir:false,pan:'1'},lee('ajustes',{}));
-async function configura(){const s=A.inv?-1:1;await pide(`k ${A.der} ${s} ${A.izq} ${-s} ${A.bra}`);await pide('r '+A.pan)}
+const A=Object.assign({der:'A',izq:'C',bra:'D',inv:false,gir:false,pan:'1',fre:'0'},lee('ajustes',{}));
+async function configura(){const s=A.inv?-1:1;await pide(`k ${A.der} ${s} ${A.izq} ${-s} ${A.bra}`);await pide('r '+A.pan);await pide('e '+A.fre)}
 const topes=()=>pide('h',20000);               // Charlie busca hasta dónde llegan sus brazos
 for(const k of['der','izq','bra'])for(const p of'ABCDEF')$('#a-'+k).append(el('option',{value:p},'Conector '+p));
-for(const k of['der','izq','bra','pan','inv','gir']){
+for(const k of['der','izq','bra','pan','fre','inv','gir']){
   const x=$('#a-'+k),c=x.type==='checkbox';
   if(c)x.checked=A[k];else x.value=A[k];
   x.onchange=()=>{A[k]=c?x.checked:x.value;guarda('ajustes',A);if(pulso)configura().then(()=>k==='bra'&&topes()).catch(()=>{})};
@@ -289,8 +326,8 @@ function sostiene(arranca,orden,alto){
     if(activo)return;
     if(!pulso){aviso('Primero toca Conectar.');return}
     activo=true;arranca&&arranca();
-    try{while(activo&&pulso){await linea('0 '+orden());await espera(90)}}catch(_){}
-    activo=false;if(pulso)linea('0 '+alto).catch(()=>{});
+    try{while(activo&&pulso){const o=orden();graba(o);await linea('0 '+o);await espera(90)}}catch(_){}
+    activo=false;graba(alto);if(pulso)linea('0 '+alto).catch(()=>{});
   },no:()=>{activo=false}};
 }
 let jv=30,jx=0,jy=0,bailando=false,ojosOn=false,jb=0,js=0;
@@ -363,8 +400,13 @@ $('#luz').onchange=()=>haz(luz($('#luz').value));
 /* ---------- Sensores ---------- */
 const MUESTRA={rojo:'#d92525',amarillo:'#ffd21f',verde:'#1c9a4b',azul:'#1d5fd1',blanco:'#fff',nada:'#94a3b8'};
 function sensores(p){
-  S.dist=+p[1];S.color=p[2];S.derecho=+p[6];S.mv=+p[7];S.motores={};
+  S.t=Date.now();S.dist=+p[1];S.color=p[2];S.derecho=+p[6];S.mv=+p[7];S.motores={};
   if(p[8]&&p[8]!=='-')for(const x of p[8].split(','))S.motores[x[0]]=+x.slice(1);
+  if(+p[9])S.sacT=Date.now();
+  if(p[10]&&p[10]!=='-')S.btnT=Date.now();
+  S.rumbo=+p[11]||0;
+  const pila=S.mv>7700?'Llena':S.mv>7200?'Bien':S.mv>6800?'Baja':'Cárgalo';
+  if(pila!==S.pila){S.pila=pila;$('#pila').textContent='🔋 '+pila}
   if($('#p-sensores').hidden)return;
   const ve=S.dist>=0&&S.dist<2000;
   $('#d-dist').textContent=S.dist<0?'Sin sensor':ve?Math.round(S.dist/10)+' cm':'Nada cerca';
@@ -372,7 +414,7 @@ function sensores(p){
   $('#d-color').textContent=S.color==='-'?'Sin sensor':S.color[0].toUpperCase()+S.color.slice(1);
   $('#muestra').style.background=MUESTRA[S.color]||'#94a3b8';
   $('#d-incl').textContent=S.derecho<82?'Ladeado':'Derecho';
-  $('#d-bat').textContent=S.mv>7700?'Llena':S.mv>7200?'Bien':S.mv>6800?'Baja':'Cárgalo';
+  $('#d-bat').textContent=pila;
   $('#d-mv').textContent=(S.mv/1000).toFixed(1)+' voltios';
   $('#d-mot').replaceChildren(...Object.entries(S.motores).map(([k,v])=>el('div',{class:'dato'},
     el('div',{},'Motor '+k,el('small',{},{[A.der]:'Pierna derecha',[A.izq]:'Pierna izquierda',[A.bra]:'Brazos y cabeza'}[k]||'Sin asignar')),el('b',{},v+'°'))));
@@ -381,15 +423,18 @@ function sensores(p){
 /* ---------- Bloques ---------- */
 const sel=o=>({k:'sel',o}),nu=(min,max,paso,u)=>({k:'num',min,max,paso,u});
 const iguales=l=>Object.fromEntries(l.map(c=>[c,c]));
-const cond={si:sel({cerca:'ve algo a menos de',lejos:'no ve nada a menos de',color:'ve el color',ladeado:'está ladeado',derecho:'está derecho'}),
+const cond={si:sel({cerca:'ve algo a menos de',lejos:'no ve nada a menos de',color:'ve el color',sacude:'lo sacuden',boton:'aprietan su botón',ladeado:'está ladeado',derecho:'está derecho',suerte:'cae águila (al azar)'}),
   cm:{...nu(3,150,1,'cm'),ver:v=>v.si==='cerca'||v.si==='lejos'},col:{...sel(iguales(COLORES)),ver:v=>v.si==='color'}};
 const cd={si:'cerca',cm:15,col:'verde'};
 const T={                                             // c: categoría, n: nombre, f: campos, d: valores, h/e: listas de adentro
   camina:{c:'mov',n:'Caminar',f:{dir:sel({a:'adelante',b:'atrás'}),seg:nu(.2,10,.1,'s'),vel:nu(10,80,5,'%')},d:{dir:'a',seg:1,vel:30}},
   gira:{c:'mov',n:'Girar',f:{dir:sel({i:'a la izquierda',d:'a la derecha'}),seg:nu(.2,10,.1,'s'),vel:nu(10,80,5,'%')},d:{dir:'d',seg:1,vel:30}},
+  exacto:{c:'mov',n:'Giro exacto',f:{gr:nu(-720,720,5,'°'),vel:nu(10,60,5,'%')},d:{gr:90,vel:25}},
+  camhasta:{c:'mov',n:'Caminar hasta que',f:{...cond,vel:nu(10,60,5,'%')},d:{...cd,vel:30}},
   brazos:{c:'mov',n:'Mover brazos',f:{pos:sel({izq:'sube el izquierdo',der:'sube el derecho',medio:'los dos en medio'}),vel:nu(10,100,10,'%')},d:{pos:'izq',vel:70}},
   motor:{c:'mov',n:'Mover motor',f:{p:sel(iguales([...'ABCDEF'])),gr:nu(-720,720,5,'°'),vel:nu(10,100,10,'%')},d:{p:'B',gr:90,vel:40}},
   baile:{c:'mov',n:'Bailar',f:{b:sel(BAILES)},d:{b:'cucaracha'}},
+  habla:{c:'exp',n:'Decir',f:{x:{k:'txt'}},d:{x:'¡Hola!'}},
   cara:{c:'exp',n:'Poner cara',f:{x:sel(iguales(Object.keys(CARAS)))},d:{x:'Feliz'}},
   dibujo:{c:'exp',n:'Mostrar dibujo',f:{x:{k:'dib'}},d:{x:CARAS.Feliz}},
   texto:{c:'exp',n:'Escribir',f:{x:{k:'txt'}},d:{x:'HOLA'}},
@@ -411,12 +456,19 @@ const EJEMPLOS={
     nuevo('si',{si:'color',col:'verde'},[nuevo('cara'),nuevo('camina',{seg:.6})]),
     nuevo('si',{si:'color',col:'rojo'},[nuevo('cara',{x:'Enojado'}),nuevo('nota',{x:'Do',seg:.4})]),
     nuevo('si',{si:'color',col:'azul'},[nuevo('baile')])])],
+  Explorador:[nuevo('habla',{x:'¡Voy a explorar!'}),nuevo('siempre',{},[nuevo('camhasta',{si:'cerca',cm:30}),nuevo('cara',{x:'Sorpresa'}),nuevo('camina',{dir:'b',seg:.5}),nuevo('exacto',{gr:120}),nuevo('cara')])],
   Guardián:[nuevo('siempre',{},[nuevo('cara',{x:'Dormido'}),nuevo('hasta',{si:'cerca',cm:20}),nuevo('cara',{x:'Sorpresa'}),
     nuevo('nota',{x:'Do agudo',seg:.3}),nuevo('camina',{dir:'b',seg:.7}),nuevo('hasta',{si:'lejos',cm:30})])]
 };
 const copia=x=>JSON.parse(JSON.stringify(x));
+// Un valor que no corresponde al campo se cambia por el normal.
+const sano=(t,v)=>Object.fromEntries(Object.entries(t.f).map(([k,f])=>{
+  const x=v[k],ok=f.k==='sel'?typeof x==='string'&&Object.hasOwn(f.o,x):f.k==='num'?typeof x==='number'&&x>=f.min&&x<=f.max:
+    typeof x==='string'&&(f.k==='dib'?/^\d{25}$/.test(x):f.k==='col'?/^#[0-9a-f]{6}$/i.test(x):x.length<=30);
+  return[k,ok?x:t.d[k]];
+}));
 // Descarta lo que no reconozca, para que un programa dañado no trabe la página.
-const revisa=l=>(Array.isArray(l)?l:[]).filter(b=>b&&Object.hasOwn(T,b.t)).map(b=>nuevo(b.t,b.v,revisa(b.h),revisa(b.e)));
+const revisa=l=>(Array.isArray(l)?l:[]).filter(b=>b&&Object.hasOwn(T,b.t)).map(b=>nuevo(b.t,sano(T[b.t],b.v||{}),revisa(b.h),revisa(b.e)));
 let prog=revisa(lee('actual',EJEMPLOS.Saludar)),nombre=String(lee('nombre','Saludar')),abierto=null;
 const vistas=new Map();
 function cambia(){guarda('actual',prog);guarda('nombre',nombre)}
@@ -475,6 +527,11 @@ function programas(nota=''){
     return el('div',{class:'fila'},el('button',{style:'flex:1;text-align:left',onclick:()=>carga(n,g[n])},n),q);
   };
   hoja(el('h2',{},'Guardar este programa'),el('div',{class:'fila'},i,el('button',{class:'sen',onclick:salva},'Guardar')),m,
+    el('button',{style:'width:100%',onclick:async()=>{
+      const u=location.origin+location.pathname+'#p='+encodeURIComponent(btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify([nombre||'Programa',prog]))))),c=el('input',{class:'txt',readonly:true,value:u,'aria-label':'Enlace del programa'});
+      m.replaceChildren('Copia este enlace y mándalo. Se abre en Bluefy.',c);
+      try{if(navigator.share)await navigator.share({title:'Programa para Charlie',url:u});else{await navigator.clipboard.writeText(u);m.replaceChildren('Enlace copiado. Mándalo a quien quieras.',c)}}catch(_){c.select()}
+    }},'Compartir este programa'),
     el('h2',{},'Mis programas'),nombres.length?el('div',{class:'g'},...nombres.map(renglon)):el('p',{class:'nota'},'Todavía no guardas ninguno.'),
     el('h2',{},'Empezar con'),el('div',{class:'g g2'},el('button',{onclick:()=>carga('',[])},'En blanco'),...Object.entries(EJEMPLOS).map(([n,p])=>el('button',{onclick:()=>carga(n,p)},n))));
 }
@@ -483,8 +540,8 @@ $('#progs').onclick=()=>programas();
 /* ---------- Ejecutar ---------- */
 let turno=0,corriendo=false;
 function apagaMarca(){$$('.activo').forEach(x=>x.classList.remove('activo'))}
-function detenProg(){turno++;if(!corriendo)return;corriendo=false;$('#corre').textContent='▶ Ejecutar';apagaMarca()}
-const cumple=v=>({cerca:S.dist>=0&&S.dist<v.cm*10,lejos:S.dist>=v.cm*10,color:S.color===v.col,ladeado:S.derecho<82,derecho:S.derecho>=82})[v.si];
+function detenProg(){turno++;if(!corriendo)return;corriendo=false;$('#corre').textContent='▶ Ejecutar';apagaMarca();finJuego()}
+const cumple=v=>({cerca:S.dist>=0&&S.dist<v.cm*10,lejos:S.dist>=v.cm*10,color:S.color===v.col,ladeado:S.derecho<82,derecho:S.derecho>=82,sacude:v.si==='sacude'&&reciente('sacT'),boton:v.si==='boton'&&reciente('btnT'),suerte:Math.random()<.5})[v.si];
 async function ejecuta(p){
   if(!pulso)return aviso('Primero toca Conectar.');
   detenProg();aviso('');
@@ -495,6 +552,13 @@ async function ejecuta(p){
   const acc={
     camina:v=>{const x=v.dir==='a'?1:-1;return pide(camina(x,x,v.vel,v.seg))},
     gira:v=>{const x=v.dir==='i'?1:-1;return pide(camina(x,-x,v.vel,v.seg))},
+    exacto:v=>v.gr?pide(giro(v.gr,v.vel*8),30000):null,
+    camhasta:async v=>{
+      if(['cerca','lejos'].includes(v.si))await pide('p 100 900');
+      while(!cumple(v)){await linea('0 '+camina(1,1,v.vel,.4));await duerme(90)}
+      await pide('w 0 0 0');
+    },
+    habla:async v=>{await habla(v.x,()=>yo===turno)},
     brazos:v=>pide(`p ${{izq:100,medio:50,der:0}[v.pos]??50} ${v.vel*10}`,40000),
     motor:v=>pide(`g ${v.p} ${Math.round(v.gr)} ${v.vel*10}`,25000),
     baile:v=>pide('b '+v.b,90000),
@@ -527,6 +591,333 @@ function pestana(p){
 }
 $$('nav button').forEach(b=>b.onclick=()=>pestana(b.dataset.p));
 pestana('jugar');pinta();
+// Programa que llegó en un enlace compartido
+if(location.hash.startsWith('#p=')){
+  try{
+    const[n,p]=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(decodeURIComponent(location.hash.slice(3))),c=>c.charCodeAt(0))));
+    const nuevoProg=revisa(p),g=lee('programas',{});
+    // El programa que estaba en pantalla no se pierde.
+    if(prog.length&&![...Object.values(g),...Object.values(EJEMPLOS)].some(x=>JSON.stringify(revisa(x))===JSON.stringify(prog))){g['Anterior: '+(nombre||'sin nombre')]=prog;guarda('programas',g)}
+    prog=nuevoProg;nombre=String(n).slice(0,40);cambia();pinta();pestana('programa');aviso('Abriste un programa compartido: '+nombre+'.');
+  }catch(_){aviso('Ese enlace de programa está incompleto.')}
+  history.replaceState(null,'',location.pathname+location.search);
+}
+// Modo niño
+function modoNino(si){document.body.classList.toggle('nino',si);$('#a-nin').checked=si;guarda('nino',si);if(si)pestana('jugar')}
+$('#a-nin').onchange=()=>modoNino($('#a-nin').checked);
+{let r;const t=$('header h1');t.onpointerdown=()=>{r=setTimeout(()=>{if(document.body.classList.contains('nino')){modoNino(false);pestana('ajustes')}},3000)};t.onpointerup=t.onpointercancel=t.onpointerleave=()=>clearTimeout(r);t.oncontextmenu=e=>e.preventDefault()}
+if(lee('nino',false))modoNino(true);
+// La pantalla no se apaga mientras Charlie está conectado, si el navegador lo permite.
+const despierta=async()=>{try{if(pulso&&document.visibilityState==='visible')await navigator.wakeLock.request('screen')}catch(_){}};
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){if(pulso){detenProg();linea('0 s').catch(()=>{})}}else{despierta();if(pulso)setTimeout(()=>{if(pulso&&Date.now()-S.t>2500)perdido()},2500)}});
 setTimeout(()=>{if(!navigator.bluetooth)aviso('Para mover a Charlie, abre esta página en la app Bluefy.')},1500);
+
+/* ================= Voz ================= */
+// La bocina del robot solo toca notas: la voz sale del teléfono y Charlie mueve la boca al mismo tiempo.
+const V=Object.assign({nombre:'',voz:'robot'},lee('voz',{}));
+const TONOS={robot:[1.6,1.05],normal:[1.1,1],grave:[.5,.9]};
+const BOCAS=['0000009090000000999000000','0000009090000000999009990','0000009090009000909000900'];
+const azar=l=>l[Math.random()*l.length|0];
+const amigo=()=>V.nombre||'amigo';
+const callate=()=>{try{speechSynthesis.cancel()}catch(_){}};
+const mejorVoz=()=>{const l=speechSynthesis.getVoices();return l.find(v=>/^es[-_]MX/i.test(v.lang))||l.find(v=>/^es[-_](US|419)/i.test(v.lang))||l.find(v=>/^es/i.test(v.lang))};
+// iPhone solo deja hablar si la primera vez fue por un toque de la persona.
+function despiertaVoz(){try{const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}catch(_){}}
+addEventListener('pointerup',despiertaVoz,{once:true});
+const trino=(n=6)=>'m '+Array.from({length:n},()=>(500+Math.random()*1300|0)+' '+(50+Math.random()*80|0)).join(' ');
+// Dice algo. Termina cuando acaba de hablar, o antes si se detiene el juego.
+let hablando=null,sinVoz=0;                            // sinVoz: veces seguidas que el teléfono no habló
+async function habla(t,sigue=()=>true){
+  $('#dice').textContent=t;
+  let acabo=false,empezo=false,u=null;
+  if(V.voz!=='pitidos'&&sinVoz<2&&'speechSynthesis'in window){
+    try{
+      // Si se cancela y se habla de inmediato, algunos teléfonos se quedan mudos.
+      if(speechSynthesis.speaking||speechSynthesis.pending){callate();await espera(80);if(!sigue())return}
+      hablando=u=new SpeechSynthesisUtterance(t.replace(/[^\p{L}\p{N}\p{P}\s]/gu,''));u.lang='es-MX';
+      const v=mejorVoz();if(v)u.voice=v;
+      [u.pitch,u.rate]=TONOS[V.voz]||TONOS.robot;u.onstart=()=>{empezo=true};u.onend=()=>{empezo=acabo=true};speechSynthesis.speak(u);
+    }catch(_){u=null}
+  }
+  const ini=Date.now();let tope=ini+(u?2500+t.length*110:Math.min(3500,400+t.length*45));
+  if(!u&&pulso)haz(trino(Math.min(12,3+t.length/6|0)));
+  let k=0;
+  while(!acabo&&Date.now()<tope&&sigue()){
+    if(u&&!empezo&&Date.now()-ini>1800){u=null;sinVoz++;callate();tope=Date.now()+Math.min(3000,t.length*45);if(pulso)haz(trino(8))}
+    if(pulso)linea('0 c '+BOCAS[++k%3]).catch(()=>{});await espera(170)}
+  if(empezo)sinVoz=0;
+  if(!sigue())callate();else if(pulso)linea('0 c '+CARAS.Feliz).catch(()=>{});
+}
+
+/* ================= Motor de juegos ================= */
+const reciente=k=>{if(Date.now()-(S[k]||0)<500){S[k]=0;return true}return false};
+const ve=()=>S.dist>=0&&S.dist<2000?S.dist/10:999;    // centímetros
+const pct=(p,v=900)=>`p ${p} ${v}`;
+const giro=(g,v=200)=>`q ${Math.round(g)} ${v} ${A.gir?-1:1}`;
+async function juega(k){
+  if(!pulso)return aviso('Primero toca Conectar.');
+  despiertaVoz();detenProg();aviso('');
+  const yo=++turno;corriendo=true;
+  const caja=$('#jx');caja.replaceChildren();$('#dice').textContent='…';
+  $('#menu').hidden=true;$('#jugando').hidden=false;$('#jnom').textContent=JUEGOS[k].n;scrollTo(0,0);
+  const vivo=()=>{if(yo!==turno)throw new Error('detenido')};
+  const J={caja,vivo,sigue:()=>yo===turno,
+    duerme:async ms=>{const f=Date.now()+ms;while(Date.now()<f){vivo();await espera(Math.min(40,Math.max(1,f-Date.now())))}vivo()},
+    di:async t=>{vivo();await habla(t,()=>yo===turno);vivo()},
+    haz:async(o,ms)=>{vivo();await pide(o,ms);vivo()},
+    ya:o=>{if(yo===turno)pide(o).catch(()=>{})},
+    cara:n=>{if(yo===turno)linea('0 c '+(CARAS[n]||n)).catch(()=>{})},
+    // Muestra botones y espera a que toquen uno. Con ms, regresa null si se acaba el tiempo.
+    elige:async(ops,ms=0)=>{
+      let r;const c=el('div',{class:'g g2 ops'},...ops.map(([v,t,col])=>el('button',{style:col?`background:${col}`:false,onclick:()=>r=v},t)));
+      caja.append(c);const f=Date.now()+ms;
+      try{while(r===undefined){vivo();if(ms&&Date.now()>f)return null;await espera(30)}return r}finally{c.remove()}
+    },
+    marcador:t=>{let m=caja.querySelector('.marca');if(!m)caja.prepend(m=el('p',{class:'marca'}));m.textContent=t}};
+  try{await JUEGOS[k].f(J);if(yo===turno){hechos[k]=1;guarda('hechos',hechos);marcaHechos();cierraJuego()}}
+  catch(e){if(yo===turno){cierraJuego();if(pulso)haz('s');aviso('El juego se detuvo: '+e.message+'.')}}
+}
+function cierraJuego(){detenProg()}
+function finJuego(){callate();$('#menu').hidden=false;$('#jugando').hidden=true}
+$('#jfin').onclick=()=>{const p=pulso;detenProg();if(p)haz('s').then(()=>pulso&&haz(pct(50)))};
+const FIESTA='m 523 90 659 90 784 90 1047 250',ERROR='m 330 180 262 320',BIEN='m 784 90 1047 160';
+async function festeja(J){J.ya(FIESTA);J.cara('Estrella');J.ya('o 100 100 100 100');await J.haz(pct(100));await J.haz(pct(0));await J.haz(pct(50));J.ya('o 0 0 0 0')}
+
+// Los ojos están en la mano izquierda y solo miran al frente con ese brazo arriba.
+async function ojosAlFrente(J){J.ya('o 100 100 100 100');await J.haz(pct(100))}
+
+/* ================= Juegos ================= */
+const COMIDA={rojo:['una manzana','🍎'],amarillo:['un plátano','🍌'],verde:['brócoli','🥦'],azul:['agua fresca','💧'],blanco:['leche','🥛']};
+const TINTE={rojo:'0 100 100',amarillo:'50 100 100',verde:'120 100 100',azul:'230 100 100',blanco:'0 0 100'};
+const CHISTES=[['¿Por qué el robot fue al doctor?','¡Porque tenía un virus!'],['¿Qué hace una abeja en el gimnasio?','¡Zumba!'],
+  ['¿Qué le dijo un pez a otro pez?','¡Nada!'],['¿Qué le dice un semáforo a otro?','¡No me mires, que me estoy cambiando!'],
+  ['¿Qué le dijo un techo a otro techo?','¡Techo de menos!'],['¿Cuál es el baile favorito de un robot?','¡El heavy metal!']];
+const ADIVINA=[['Oro parece, plata no es. ¿Qué es?','Plátano',['Manzana','Anillo']],['Tengo agujas y no sé coser, tengo números y no sé leer. ¿Qué soy?','Reloj',['Libro','Calculadora']],
+  ['Tengo dientes y no muerdo, y te arreglo el cabello. ¿Qué soy?','Peine',['Cocodrilo','Tijeras']],['Vuelo de noche, duermo de día y no tengo plumas. ¿Qué soy?','Murciélago',['Búho','Avión']],
+  ['Cae de las nubes, te moja la ropa y hace crecer las flores. ¿Qué es?','Lluvia',['Nieve','Hojas']],['Tengo cuatro patas y respaldo, pero no camino. ¿Qué soy?','Silla',['Perro','Mesa']]];
+const PPT={piedra:['✊','0000009990099900999000000'],papel:['✋','9999990009900099000999999'],tijera:['✌️','9000909090009009909099099']};
+const DADOS=['0000000000009000000000000','9000000000000000000000009','9000000000009000000000009','9000900000000000000090009','9000900000009000000090009','9000900000900090000090009'];
+const JUEGOS={
+  hola:{e:'🤖',n:'Conóceme',f:async J=>{
+    J.cara('Dormido');await J.duerme(900);J.ya(trino(8));J.cara('Sorpresa');await J.haz(pct(100));
+    await J.di(`¡Hola, ${amigo()}! Soy Charlie, tu amigo robot.`);
+    J.ya('p 0 700');await J.di('Mira, puedo mover mis brazos y mi cabeza.');
+    J.ya('o 100 100 100 100');J.ya(pct(100));await J.di('En esta mano tengo unos ojos que brillan y ven qué tan cerca estás.');
+    J.ya('l 300 100 100');await J.haz(pct(50));await J.di('Y con esta luz reconozco los colores.');await J.di('También sé bailar. ¡Fíjate!');
+    await J.haz('b cucaracha',90000);J.ya('o 0 0 0 0');
+    await J.di(`${amigo()}, ¿quieres jugar conmigo?`);
+    const r=await J.elige([['si','¡Sí!','#6fdc9a'],['claro','¡Claro que sí!','#ffc800']]);
+    if(r)await festeja(J);await J.di('¡Qué emoción! Elige un juego.')}},
+  show:{e:'🎪',n:'Gran show',f:async J=>{
+    const luces=['rojo','amarillo','verde','azul'];let i=0;const color=()=>J.ya('l '+TINTE[luces[i++%4]]);
+    J.ya(pct(50));await J.di('¡Damas y caballeros, niñas y niños!');J.ya('m 392 120 392 120 392 120 523 500');await J.duerme(900);
+    J.ya('o 100 100 100 100');J.ya(pct(100));await J.di('Con ustedes, el fantástico, el increíble, ¡Charlie!');
+    J.cara('Estrella');J.ya('m 523 120 659 120 784 120 1047 240 784 120 1047 500');await J.haz(giro(360,260),20000);
+    for(let k=0;k<4;k++){color();J.cara(k%2?'Feliz':'Guiño');J.ya('m 659 140 784 140');J.ya(pct(k%2?85:15,1000));await J.haz(camina(k%2?-1:1,k%2?1:-1,28,.35));await J.duerme(350)}
+    await J.haz(pct(50));await J.di('¡Y ahora, a bailar!');color();await J.haz('b cucaracha',90000);
+    J.cara('Sorpresa');await J.di('Y para terminar… ¡el gran giro doble!');J.ya('m 262 150 294 150 330 150 349 150 392 150 440 150 494 150 523 300');J.ya('o 100 0 100 0');
+    await J.haz(giro(720,320),30000);J.cara('Corazón');J.ya(FIESTA);await J.haz(pct(100,1000));await J.haz(pct(50));
+    J.ya('o 0 0 0 0');await J.di('¡Gracias, gracias! ¡Un aplauso para mí!')}},
+  mascota:{e:'🐣',n:'Cuídame',f:mascota},
+  cuento:{e:'📖',n:'Aventura espacial',f:cuento},
+  sigue:{e:'🐾',n:'Sígueme',f:async J=>{
+    await ojosAlFrente(J);await J.di('Pon tu mano frente a mi mano que brilla y camina despacio. ¡Yo te sigo!');let perdido=Date.now(),antes='';
+    for(;;){
+      const d=ve();let v=0;
+      if(d<15)v=-35;else if(d>28&&d<110)v=Math.min(50,20+d/3);
+      if(d<110)perdido=Date.now();
+      if(v)J.ya(`w ${v*8|0} ${v*8|0} 350`);else if(antes)J.ya('w 0 0 0');
+      const c=d<110?(v<0?'Sorpresa':'Feliz'):'Triste';if(c!==antes+'')J.cara(c);antes=v?c:'';
+      if(Date.now()-perdido>7000){J.ya('w 0 0 0');await J.di(azar(['¿Dónde estás?','No te veo. ¡Ven frente a mi mano!','¿Te escondiste?']));perdido=Date.now()}
+      await J.duerme(130)}}},
+  luces:{e:'🚦',n:'Luz roja, luz verde',f:async J=>{
+    await ojosAlFrente(J);await J.di('Aléjate un metro. Avanza cuando diga luz verde. En luz roja, ¡no te muevas! Ganas si llegas a mi mano que brilla.');
+    J.marcador('Aléjate un metro');await J.duerme(5000);
+    for(let i=0;i<20;i++){
+      J.ya('l '+TINTE.verde);J.marcador('🟢 ¡Avanza!');J.cara('Dormido');await J.di('¡Luz verde!');
+      const f=Date.now()+1500+Math.random()*3000;
+      while(Date.now()<f){if(ve()<18){await J.di(`¡Me alcanzaste, ${amigo()}! ¡Ganaste!`);return festeja(J)}await J.duerme(60)}
+      J.ya('l '+TINTE.rojo);J.marcador('🔴 ¡Quieto!');J.cara('Enojado');J.ya('n 330 250');await J.di('¡Luz roja!');
+      await J.duerme(500);const b=ve(),g=Date.now()+2500;let movio=0;
+      while(Date.now()<g){const d=ve();movio=d<150&&Math.abs(d-b)>7?movio+1:0;if(movio>3)break;await J.duerme(100)}
+      if(movio>3){J.cara('Sorpresa');J.ya(ERROR);await J.di(azar(['¡Te vi! Regresa al inicio.','¡Te moviste! Vuelve a empezar.']));await J.duerme(4000)}
+      else if(b<150)await J.di('Muy bien, no te moviste.')}
+    await J.di('¡Fin del juego! Juegas muy bien.')}},
+  colores:{e:'🎨',n:'Busca colores',f:async J=>{
+    let p=0;await J.haz(pct(50));await J.di('Voy a pedirte colores. Busca algo de ese color y pégalo a la luz blanca de mi mano.');
+    for(const c of[...COLORES].sort(()=>Math.random()-.5)){
+      J.ya('l '+TINTE[c]);J.marcador(`${COMIDA[c][1]} Busca algo ${c.toUpperCase()} · Puntos: ${p}`);
+      await J.di(azar([`¡Tráeme algo ${c}!`,`Busca algo de color ${c}.`]));
+      const f=Date.now()+40000;let r=0,malo=Date.now()+4000;
+      while(Date.now()<f&&r<3){r=S.color===c?r+1:0;
+        if(S.color!=='nada'&&S.color!=='-'&&S.color!==c&&Date.now()>malo){malo=Date.now()+5000;await J.di(`Eso es ${S.color}. Busca algo ${c}.`)}
+        await J.duerme(150)}
+      if(r>=3){p++;J.ya(BIEN);await J.di(azar(['¡Sí! ¡Eso es!','¡Muy bien!','¡Lo encontraste!']));await J.haz(pct(azar([0,100])));await J.haz(pct(50))}
+      else await J.di('Se acabó el tiempo. ¡Vamos con otro!')}
+    J.marcador(`Puntos: ${p} de 5`);await J.di(p===5?`¡Los cinco! ${amigo()}, ¡eres un genio de los colores!`:`Encontraste ${p}. ¡Bien jugado!`);await festeja(J)}},
+  simon:{e:'🧠',n:'Memoria',f:async J=>{
+    const C=[['rojo','#ff7d7d',523],['azul','#7fb0ff',659],['amarillo','#ffd84d',784],['verde','#74dd9d',988]],s=[];
+    await J.di('Mira los colores y repítelos en el mismo orden.');
+    const bs=C.map(([n,c],i)=>el('button',{class:'simon',style:`background:${c}`,'aria-label':n}));let toque=null;
+    bs.forEach((b,i)=>b.onpointerdown=()=>{toque=i});bs.forEach((b,i)=>b.onclick=e=>{if(e.detail===0)toque=i});
+    J.caja.append(el('div',{class:'g g2'},...bs));
+    const pinta=async(i,ms)=>{bs[i].classList.add('on');J.ya('l '+TINTE[C[i][0]]);J.ya(`n ${C[i][2]} ${ms}`);await J.duerme(ms);bs[i].classList.remove('on');await J.duerme(120)};
+    for(;;){
+      s.push(Math.random()*4|0);J.marcador('Mira… Nivel '+s.length);J.cara('Sorpresa');await J.duerme(500);
+      for(const i of s)await pinta(i,Math.max(230,480-s.length*20));
+      J.marcador('¡Te toca! Nivel '+s.length);J.cara('Feliz');toque=null;
+      for(const i of s){
+        const f=Date.now()+10000;while(toque===null&&Date.now()<f)await J.duerme(20);
+        const t=toque;toque=null;if(t!==null)await pinta(t,200);
+        if(t!==i){J.ya(ERROR);J.cara('Triste');const m=Math.max(lee('simon',0),s.length-1);guarda('simon',m);
+          J.marcador(`Llegaste a ${s.length-1} · Tu récord: ${m}`);await J.di(`¡Uy! Llegaste hasta ${s.length-1}. Tu récord es ${m}.`);
+          if(await J.elige([['si','Otra vez','#6fdc9a'],['no','Terminar']])==='no')return;s.length=0;break}}
+      if(s.length){J.ya(BIEN);if(s.length%4===0)await J.di(azar(['¡Qué memoria!','¡Eres muy listo!']))}
+      await J.duerme(300)}}},
+  ppt:{e:'✊',n:'Piedra, papel o tijera',f:async J=>{
+    let yo=0,tu=0;const gana={piedra:'tijera',papel:'piedra',tijera:'papel'};await J.di('Juguemos piedra, papel o tijera. Gana quien llegue a tres.');
+    while(yo<3&&tu<3){
+      J.marcador(`${amigo()}: ${tu} · Charlie: ${yo}`);const r=await J.elige(Object.keys(PPT).map(k=>[k,PPT[k][0]+' '+k]));
+      J.ya('p 100 1000');J.ya('m 523 200 0 100 523 200 0 100 784 300');await J.duerme(900);
+      const m=azar(Object.keys(PPT));J.cara(PPT[m][1]);J.ya('p 50 1000');$('#dice').textContent=PPT[m][0]+' '+m;await J.duerme(1100);
+      if(m===r)await J.di(`Los dos sacamos ${m}. ¡Empate!`);
+      else if(gana[r]===m){tu++;await J.di(`Saqué ${m}. ¡Ganaste esta!`)}else{yo++;await J.di(`Saqué ${m}. ¡Punto para mí!`)}}
+    if(tu>yo){await J.di(`¡Ganaste, ${amigo()}! ¡Felicidades!`);await festeja(J)}else{J.cara('Feliz');await J.di('¡Esta vez gané yo! ¿Jugamos otra?')}}},
+  compon:{e:'🎹',n:'Compón una canción',f:async J=>{
+    const N=Object.entries(NOTAS),C=['#ff8f8f','#ffb36b','#ffd84d','#a8e06c','#6fdc9a','#7fd3ff','#9db4ff','#d3a6ff'],t=lee('cancion',[]).filter(x=>Number.isInteger(x)&&N[x]);let pide=null;
+    const hoja=el('p',{id:'pentagrama'}),pinta=()=>{hoja.textContent=t.length?t.map(i=>N[i][0]).join(' · '):'Toca las teclas para escribir tu canción';guarda('cancion',t)};
+    J.caja.append(hoja,el('div',{class:'teclas'},...N.map(([n,f],i)=>{const b=el('button',{style:'background:'+C[i]},n),d=()=>{J.ya(`n ${f} 260`);J.cara(BOCAS[i%3]);if(t.length<60){t.push(i);pinta()}};b.onpointerdown=d;b.onclick=e=>{if(e.detail===0)d()};return b})),
+      el('div',{class:'g g3',style:'margin-top:12px'},...[['toca','▶ Tocar'],['borra','⌫ Borrar una'],['nueva','Empezar otra']].map(([k,n])=>el('button',{onclick:()=>pide=k},n))));
+    pinta();await J.di('Toca las teclas y escribe tu canción. Yo la guardo y la bailo.');
+    for(;;){while(!pide)await J.duerme(40);const p=pide;pide=null;
+      if(p==='borra'){t.pop();pinta()}else if(p==='nueva'){t.length=0;pinta()}
+      else if(!t.length)await J.di('Primero escribe unas notas.');
+      else{for(let i=0;i<t.length;i++){J.cara(BOCAS[t[i]%3]);if(i%4===0)J.ya(pct(i%8?78:22,900));J.ya(`l ${t[i]*45} 100 100`);await J.haz(`n ${N[t[i]][1]} 260`)}J.ya(pct(50));await J.di(azar(['¡Qué bonita canción!','¡Eres un gran músico!','¡Bravo! ¡Otra, otra!']))}}}},
+  theremin:{e:'🎶',n:'Música con la mano',f:async J=>{
+    const N=[523,587,659,784,880,1047,1175,1319];await ojosAlFrente(J);await J.di('Acerca y aleja tu mano de mi mano que brilla para hacer música.');
+    for(let u=-1;;){const d=ve();if(d<48){const i=Math.min(7,Math.max(0,(d-6)/5|0));J.ya(`n ${N[i]} 220`);J.marcador('🎵 '.repeat(i+1));if(i!==u)J.cara(BOCAS[i%3]);u=i}else J.marcador('Pon tu mano frente a la mano que brilla');await J.duerme(140)}}},
+  formas:{e:'📐',n:'Dibujar figuras',f:async J=>{
+    J.ya(pct(50));await J.di('Ponme en el piso con espacio. ¿Qué figura hago al caminar?');
+    const r=await J.elige([['4,90,Cuadrado','⬛ Cuadrado'],['3,120,Triángulo','🔺 Triángulo'],['5,144,Estrella','⭐ Estrella'],['6,60,Hexágono','⬡ Hexágono']]);
+    const[n,g,t]=r.split(',');await J.di(`¡Voy a hacer un ${t.toLowerCase()}!`.replace('un estrella','una estrella'));
+    for(let i=0;i<+n;i++){J.marcador(`Lado ${i+1} de ${n}`);await J.haz(camina(1,1,35,1));await J.duerme(250);await J.haz(giro(+g));await J.duerme(250)}
+    J.ya(BIEN);await J.di('¡Listo! ¿Quedó bien?')}},
+  adivina:{e:'❓',n:'Adivinanzas',f:async J=>{
+    let p=0;for(const[q,a,m]of[...ADIVINA].sort(()=>Math.random()-.5)){
+      J.marcador('Aciertos: '+p);J.ya(pct(azar([20,80]),500));await J.di(q);
+      const r=await J.elige([a,...m].sort(()=>Math.random()-.5).map(x=>[x,x]));
+      if(r===a){p++;J.ya(BIEN);await J.di(azar(['¡Correcto!','¡Muy bien!','¡Eso es!']))}else{J.ya(ERROR);await J.di(`Era ${a.toLowerCase()}. ¡Casi!`)}}
+    J.marcador(`Aciertos: ${p} de ${ADIVINA.length}`);await J.di(`Acertaste ${p}. ¡Bravo!`);await festeja(J)}},
+  chistes:{e:'😂',n:'Chistes',f:async J=>{
+    for(const[a,b]of[...CHISTES].sort(()=>Math.random()-.5)){
+      J.ya(pct(70,500));await J.di(a);J.cara('Guiño');await J.duerme(900);await J.di(b);
+      J.cara('Feliz');J.ya('m 784 80 880 80 784 80 880 80 784 80 880 160');await J.haz(pct(30,1000));await J.haz(pct(70,1000));await J.haz(pct(50,1000));
+      if(await J.elige([['mas','Otro chiste','#6fdc9a'],['no','Ya']])==='no')return}
+    await J.di('Se me acabaron los chistes. ¡Cuéntame uno tú!')}},
+  dado:{e:'🎲',n:'Dado mágico',f:async J=>{
+    await J.di('Sacúdeme con cuidado, o toca el botón, y te doy un número.');
+    for(;;){
+      let t=false;const b=el('button',{class:'grande',onclick:()=>t=true},'🎲 Tirar');J.caja.append(b);S.sacT=0;
+      while(!t&&!reciente('sacT')&&!reciente('btnT'))await J.duerme(40);b.remove();
+      let n=0;for(let i=0;i<9;i++){n=Math.random()*6|0;J.cara(DADOS[n]);J.ya(`n ${600+i*60} 60`);await J.duerme(110+i*12)}
+      J.marcador('Salió el '+(n+1));const f=habla(`¡Salió el ${n+1}!`,J.sigue);await f;J.vivo();J.cara(DADOS[n]);await J.duerme(500)}}},
+  habla:{e:'💬',n:'Haz que hable',f:async J=>{
+    let t=null;const i=el('input',{class:'txt',maxlength:120,placeholder:'Escribe algo…','aria-label':'Texto para que lo diga Charlie'});
+    const dilo=x=>el('button',{onclick:()=>t=x},x);
+    J.caja.append(el('div',{class:'fila'},i,el('button',{class:'sen',onclick:()=>t=i.value.trim()},'Decir')),
+      el('div',{class:'g g2',style:'margin-top:12px'},...[`¡Hola, ${amigo()}!`,'Te quiero mucho','¡A comer!','Es hora de dormir','¡Vamos a jugar!','Lávate los dientes','¡Eres increíble!','Bip bup, soy un robot'].map(dilo)));
+    $('#dice').textContent='¿Qué digo?';
+    for(;;){while(!t)await J.duerme(40);const x=t;t=null;J.ya(pct(azar([25,75]),600));await J.di(x);J.ya(pct(50,600))}}}
+};
+
+/* ---------- Cuento con decisiones ---------- */
+// Cada parte: lo que dice, lo que hace Charlie y a dónde lleva cada decisión.
+const CUENTO={
+  inicio:['Imagina que somos astronautas. Nuestra nave está lista para despegar. ¿A dónde vamos?',async J=>{J.ya('l '+TINTE.azul);await J.haz(pct(100));await J.haz(pct(50))},[['luna','🌙 A la Luna'],['rojo','🪐 Al planeta rojo']],1],
+  luna:['¡Llegamos a la Luna! Todo está muy callado. Oigo un ruidito detrás de una roca. ¿Qué hacemos?',async J=>{J.cara('Sorpresa');J.ya('m 880 80 0 200 880 80');await J.haz(giro(50))},[['conejo','🐇 Asomarnos despacito'],['eco','📣 Gritar ¡hola!']]],
+  rojo:['¡Aterrizamos en el planeta rojo! Hay dos caminos: una cueva que brilla y una montaña muy alta. ¿Por dónde vamos?',async J=>{J.ya('l '+TINTE.rojo);await J.haz(giro(-45));await J.haz(giro(45))},[['cueva','✨ A la cueva'],['monte','⛰️ A la montaña']]],
+  conejo:['¡Es un conejito lunar! Perdió su zanahoria. ¿Le ayudamos a buscarla?',async J=>{J.cara('Feliz');await J.haz(pct(90));await J.haz(pct(50))},[['zana','🥕 ¡Sí, a buscarla!'],['baile','🎵 Mejor lo alegramos bailando']]],
+  eco:['¡Hooola! ¡Hola! Hola. ¡Es el eco! Despertamos a un conejito lunar que quiere jugar.',async J=>{J.ya('m 784 200 0 150 659 200 0 150 523 200');await J.duerme(900)},[['baile','🎵 Bailar con él'],['zana','🥕 Darle una zanahoria']]],
+  cueva:['¡La cueva está llena de cristales de colores! Uno está cantando. ¿Lo tocamos?',async J=>{for(const c of COLORES){J.ya('l '+TINTE[c]);await J.haz('n '+azar([523,659,784,1047])+' 180')}},[['cristal','💎 Tocarlo con cuidado'],['canta','🎶 Cantar con él']]],
+  monte:['Subimos, subimos y subimos. ¡Uf! Desde arriba vemos a un robot pequeñito que se quedó sin pila. ¿Qué hacemos?',async J=>{await J.haz(camina(1,1,25,.7));J.cara('Triste')},[['pila','🔋 Compartirle energía'],['abrazo','🤗 Darle un abrazo']]],
+  zana:['¡La encontramos dentro de un cráter! El conejito está tan feliz que te nombra Amigo de la Luna.',festeja],
+  baile:['¡Fiesta en la Luna! El conejito salta tan alto que casi toca una estrella.',J=>J.haz('b estrellita',90000)],
+  cristal:['¡El cristal se encendió y dibujó tu nombre en el cielo! Ahora hay una estrella que se llama como tú.',festeja],
+  canta:['¡Qué bonito cantan! Todos los cristales se unieron y la cueva brilló como un arcoíris.',J=>J.haz('b navidad',90000)],
+  pila:['¡El robotito despertó! Dice bip bup, que significa: gracias, mejor amigo.',async J=>{await J.haz(trino(10));await festeja(J)}],
+  abrazo:['Con tu abrazo se encendió su corazón. ¡Funciona con cariño!',async J=>{J.cara('Corazón');await J.haz(pct(100,500));await J.haz(pct(0,500));await J.haz(pct(50,500))}]
+};
+async function cuento(J){
+  await J.di(`${amigo()}, hoy tú decides la aventura.`);
+  for(let k='inicio';k;){
+    const[t,actua,ops,cuenta]=CUENTO[k];await J.di(t);if(actua)await actua(J);
+    if(!ops)break;
+    k=await J.elige(ops);
+    if(cuenta){for(const n of['3','2','1']){J.ya('t '+n);J.ya('n 440 150');await J.di(n)}J.cara('Estrella');J.ya('m 200 100 300 100 400 100 600 100 800 100 1100 400');await J.haz(giro(360,300),20000)}
+  }
+  J.ya('l '+TINTE.amarillo);await J.di('Y colorín colorado, esta aventura se ha acabado. ¿Me cuentas tú otra?');
+}
+
+/* ---------- Mascota ---------- */
+async function mascota(J){
+  // Los niveles bajan con el tiempo real, aunque la app esté cerrada, pero nunca llegan a cero: no hay forma de perder.
+  const m=Object.assign({panza:70,sueno:70,animo:70,t:Date.now(),estrellas:0},lee('mascota',{}));
+  const baja=()=>{const h=Math.max(0,(Date.now()-m.t)/3600000);m.t=Date.now();m.panza-=h*12;m.sueno-=h*8;m.animo-=h*10;for(const k of['panza','sueno','animo'])m[k]=Math.max(10,Math.min(100,m[k]))};
+  const barras=el('div',{});let pedido=null;
+  const pinta=()=>{baja();guarda('mascota',m);barras.replaceChildren(...[['panza','🍎 Comida'],['sueno','🌙 Descanso'],['animo','❤️ Alegría']].map(([k,n])=>
+    el('div',{class:'dato'},el('div',{style:'flex:1'},n,el('div',{class:'barra'},el('i',{style:`width:${Math.round(m[k])}%`}))),el('b',{},Math.round(m[k])))),el('p',{class:'marca'},'⭐ '+m.estrellas))};
+  const sube=(k,n)=>{baja();m[k]+=n;m.estrellas++;pinta()};
+  J.caja.append(barras,el('div',{class:'g g2'},...[['comer','🍎 Dar de comer'],['mimo','🤗 Hacer cosquillas'],['dormir','🌙 Dormir'],['bailar','🎵 Bailar']].map(([k,n])=>el('button',{onclick:()=>pedido=k},n))),
+    el('p',{class:'nota'},'También puedes acercar algo de color a la luz blanca de su mano para darle de comer, o apretar los botones de su cabeza.'));
+  pinta();await J.di(m.panza<35?`¡${amigo()}, qué bueno que llegaste! Tengo mucha hambre.`:`¡Hola, ${amigo()}! Te extrañé.`);
+  J.ya(pct(50));let siguiente=Date.now()+9000,comio=0,visto=['nada',0];
+  for(;;){
+    let c=null;
+    if(S.color!==visto[0])visto=[S.color,Date.now()];
+    if(Date.now()-comio>6000&&COMIDA[S.color]&&Date.now()-visto[1]>700){c=S.color;pedido='comer'}
+    if(reciente('btnT')||reciente('sacT'))pedido='mimo';
+    const p=pedido;pedido=null;
+    if(p==='comer'){
+      c=c||azar(COLORES);J.ya('l '+TINTE[c]);
+      if(m.panza>95)await J.di('¡Ya estoy lleno! Gracias.');
+      else{await J.di(`¡Mmm, ${COMIDA[c][0]}!`);for(let i=0;i<4;i++){J.cara(BOCAS[i%2*2]);J.ya('n 300 60');await J.duerme(200)}sube('panza',20);J.ya(BIEN);await J.di(azar(['¡Qué rico!','¡Delicioso! Gracias.','¡Me encanta!']))}
+      comio=Date.now();siguiente=Date.now()+9000}
+    else if(p==='mimo'){J.ya('m 880 70 988 70 880 70 988 70 1175 150');J.cara('Feliz');J.ya(pct(80,1000));await J.di(azar(['¡Ja, ja, ja! ¡Me haces cosquillas!','¡Ji, ji, ji! ¡Otra vez!','¡Eso me gusta!']));await J.haz(pct(50,1000));sube('animo',15);S.btnT=S.sacT=0;siguiente=Date.now()+9000}
+    else if(p==='dormir'){await J.di('Tengo sueño. Buenas noches.');J.cara('Dormido');J.ya('l 230 100 15');for(let i=0;i<4;i++){J.ya('m 262 500 0 100 220 600');await J.duerme(1700)}sube('sueno',35);J.ya('l 50 100 100');J.cara('Sorpresa');await J.di('¡Buenos días! Dormí muy bien.');siguiente=Date.now()+9000}
+    else if(p==='bailar'){await J.di('¡A bailar!');await J.haz('b '+azar(Object.keys(BAILES)),90000);sube('animo',20);baja();m.sueno-=5;pinta();siguiente=Date.now()+9000}
+    else if(Date.now()>siguiente){
+      pinta();const k=['panza','sueno','animo'].sort((a,b)=>m[a]-m[b])[0];
+      if(m[k]<45){J.cara('Triste');await J.di({panza:'Tengo hambre. ¿Me das algo de comer?',sueno:'Tengo sueño. ¿Me duermes un ratito?',animo:'Estoy aburrido. ¿Jugamos?'}[k])}
+      else await azar([()=>J.di(azar(['¿Qué hacemos hoy?',`${amigo()}, eres mi mejor amigo.`,'Bip bup. Me gusta estar contigo.'])),async()=>{J.ya(trino(6));await J.haz(pct(azar([15,85]),500));await J.haz(pct(50,500))},async()=>{J.cara('Guiño');await J.duerme(700);J.cara('Feliz')}])();
+      siguiente=Date.now()+11000+Math.random()*7000}
+    await J.duerme(80)}
+}
+
+/* ================= Pantalla de juegos ================= */
+$('#menu .cartas').append(...Object.entries(JUEGOS).map(([k,j])=>el('button',{class:'carta','data-j':k,onclick:()=>juega(k)},el('span',{'aria-hidden':'true'},j.e),j.n)));
+const hechos=Object.assign({},lee('hechos',{}));
+function marcaHechos(){for(const b of $$('.carta'))b.classList.toggle('hecha',!!hechos[b.dataset.j])}
+marcaHechos();
+$('#v-nombre').value=V.nombre;$('#v-nombre').oninput=()=>{V.nombre=$('#v-nombre').value.trim();guarda('voz',V)};
+$('#v-voz').value=V.voz;$('#v-voz').onchange=()=>{V.voz=$('#v-voz').value;sinVoz=0;guarda('voz',V);habla('¡Hola! Así suena mi voz.')};
+
+/* ================= Grabar y repetir ================= */
+let cinta=lee('cinta',[]),desde=0,grabando=false;
+if(!Array.isArray(cinta))cinta=[];
+function graba(o){
+  if(!grabando||!/^[wapgcnmobl] /.test(o))return;
+  const t=Date.now()-desde;if(t>90000||cinta.length>3000)return paraCinta();
+  cinta.push([t,o]);
+}
+function paraCinta(){if(!grabando)return;grabando=false;guarda('cinta',cinta);pintaCinta()}
+function pintaCinta(){$('#graba').textContent=grabando?'■ Parar':'● Grabar';$('#graba').setAttribute('aria-pressed',grabando);$('#repite').disabled=grabando||!cinta.length}
+$('#graba').onclick=()=>{if(grabando)return paraCinta();if(!pulso)return aviso('Primero toca Conectar.');detenProg();cinta=[];desde=Date.now();grabando=true;pintaCinta()};
+$('#repite').onclick=async()=>{
+  if(!pulso)return aviso('Primero toca Conectar.');
+  detenProg();const yo=++turno;corriendo=true;const ini=Date.now(),salto=cinta.length?cinta[0][0]:0;$('#repite').textContent='Repitiendo…';
+  try{for(const[t,o]of cinta){while(Date.now()-ini<t-salto&&yo===turno&&pulso)await espera(Math.min(30,Math.max(1,t-salto-Date.now()+ini)));if(yo!==turno||!pulso)break;await linea('0 '+o)}}catch(_){}
+  if(yo===turno)detenProg();$('#repite').textContent='▶ Repetir';
+};
+pintaCinta();
 
 </script></body></html>
