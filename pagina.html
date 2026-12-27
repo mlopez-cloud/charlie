@@ -71,7 +71,8 @@ nav{gap:2px;padding-left:4px;padding-right:4px}nav button{min-width:0;font-size:
 body.nino nav button:not([data-p=jugar]):not([data-p=juegos]){display:none}body.nino .adulto{display:none}
 #cinta{display:flex;gap:8px}#cinta button{min-width:126px;background:#33415f;color:#fff!important}#graba[aria-pressed=true]{background:var(--rojo)!important}
 @media (orientation:landscape) and (max-height:520px){body.juega{padding-bottom:0}body.juega nav{display:none}body.juega main{max-width:none;padding:8px calc(10px + env(safe-area-inset-right)) 8px calc(10px + env(safe-area-inset-left))}
-body.juega header{padding-top:4px;padding-bottom:4px}#p-jugar{min-height:0;grid-template-columns:200px 1fr 200px;grid-template-areas:"bi vel bd" "pal caras dia";padding:10px;gap:8px 14px}#p-jugar .hombro{min-height:52px}#jcaras{flex-wrap:wrap;justify-content:center}}
+body.juega header{padding-top:4px;padding-bottom:4px}#p-jugar{min-height:0;grid-template-columns:200px 1fr 200px;grid-template-areas:"bi vel bd" "pal caras dia";padding:10px;gap:8px 14px}#p-jugar .hombro{min-height:52px}#jcaras{gap:5px}#jcaras button{min-width:0;padding:5px}#jcaras .mini{zoom:.78}#cinta button{min-width:0;padding:0 10px}}
+@media (max-width:360px){#jcaras{gap:4px}#jcaras button{min-width:0;padding:5px}#pila{display:none}nav button{font-size:10px}#p-jugar{min-height:0;gap:10px}}
 </style></head><body>
 <header><h1>Charlie</h1><div id="estado" role="status">Sin conexión</div><span id="pila" style="font-size:14px;white-space:nowrap"></span><button id="con">Conectar</button><button id="alto" hidden>Detener</button></header>
 <main>
