@@ -78,10 +78,18 @@ const COMIDA={rojo:['una manzana','🍎'],amarillo:['un plátano','🍌'],verde:
 const TINTE={rojo:'0 100 100',amarillo:'50 100 100',verde:'120 100 100',azul:'230 100 100',blanco:'0 0 100'};
 const CHISTES=[['¿Por qué el robot fue al doctor?','¡Porque tenía un virus!'],['¿Qué hace una abeja en el gimnasio?','¡Zumba!'],
   ['¿Qué le dijo un pez a otro pez?','¡Nada!'],['¿Qué le dice un semáforo a otro?','¡No me mires, que me estoy cambiando!'],
-  ['¿Qué le dijo un techo a otro techo?','¡Techo de menos!'],['¿Cuál es el baile favorito de un robot?','¡El heavy metal!']];
+  ['¿Qué le dijo un techo a otro techo?','¡Techo de menos!'],['¿Cuál es el baile favorito de un robot?','¡El heavy metal!'],
+  ['¿Qué hace un perro con un taladro?','¡Taladrando!'],['¿Cuál es el animal más antiguo?','¡La cebra, porque está en blanco y negro!'],
+  ['¿Qué le dijo el cero al ocho?','¡Qué bonito cinturón!'],['¿Por qué el libro de matemáticas está triste?','¡Porque tiene muchos problemas!'],
+  ['¿Qué le dijo un calcetín a otro calcetín?','¡Hasta la vista, me voy de pata!'],['¿Qué come un robot en el recreo?','¡Papitas con chips!'],
+  ['¿Cómo se despiden los químicos?','¡Ácido un placer!'],['¿Qué hace un pollito en el espacio?','¡Pío, pío, planetas!']];
 const ADIVINA=[['Oro parece, plata no es. ¿Qué es?','Plátano',['Manzana','Anillo']],['Tengo agujas y no sé coser, tengo números y no sé leer. ¿Qué soy?','Reloj',['Libro','Calculadora']],
   ['Tengo dientes y no muerdo, y te arreglo el cabello. ¿Qué soy?','Peine',['Cocodrilo','Tijeras']],['Vuelo de noche, duermo de día y no tengo plumas. ¿Qué soy?','Murciélago',['Búho','Avión']],
-  ['Cae de las nubes, te moja la ropa y hace crecer las flores. ¿Qué es?','Lluvia',['Nieve','Hojas']],['Tengo cuatro patas y respaldo, pero no camino. ¿Qué soy?','Silla',['Perro','Mesa']]];
+  ['Cae de las nubes, te moja la ropa y hace crecer las flores. ¿Qué es?','Lluvia',['Nieve','Hojas']],['Tengo cuatro patas y respaldo, pero no camino. ¿Qué soy?','Silla',['Perro','Mesa']],
+  ['Llevo mi casa a cuestas y camino muy despacio. ¿Quién soy?','Caracol',['Conejo','Cartero']],['Salgo de noche, soy redonda y a veces parezco una uña. ¿Qué soy?','Luna',['Estrella','Pelota']],
+  ['Soy blanca y fría, y con zanahoria me hacen nariz. ¿Qué soy?','Nieve',['Leche','Nube']],['Tengo melena, soy muy fuerte y me dicen el rey de la selva. ¿Quién soy?','León',['Caballo','Elefante']],
+  ['Tengo ruedas y pedales, y me mueves con tus pies. ¿Qué soy?','Bicicleta',['Coche','Patines']],['Me abres cuando llueve y me cierras cuando sale el sol. ¿Qué soy?','Paraguas',['Ventana','Libro']],
+  ['Tengo una trompa muy larga y no soy instrumento. ¿Quién soy?','Elefante',['Trompeta','Jirafa']],['Doy leche, digo mu y como pasto. ¿Quién soy?','Vaca',['Cabra','Gato']]];
 const PPT={piedra:['✊','0000009990099900999000000'],papel:['✋','9999990009900099000999999'],tijera:['✌️','9000909090009009909099099']};
 const DADOS=['0000000000009000000000000','9000000000000000000000009','9000000000009000000000009','9000900000000000000090009','9000900000009000000090009','9000900000900090000090009'];
 const JUEGOS={
@@ -209,11 +217,11 @@ const JUEGOS={
     for(let i=0;i<+n;i++){J.marcador(`Lado ${i+1} de ${n}`);await J.haz(camina(1,1,35,1));await J.duerme(250);await J.haz(giro(+g));await J.duerme(250)}
     J.ya(BIEN);await J.di('¡Listo! ¿Quedó bien?')}},
   adivina:{e:'❓',n:'Adivinanzas',f:async J=>{
-    let p=0;for(const[q,a,m]of[...ADIVINA].sort(()=>Math.random()-.5)){
+    let p=0;for(const[q,a,m]of[...ADIVINA].sort(()=>Math.random()-.5).slice(0,6)){
       J.marcador('Aciertos: '+p);J.ya(pct(azar([20,80]),500));await J.di(q);
       const r=await J.elige([a,...m].sort(()=>Math.random()-.5).map(x=>[x,x]));
       if(r===a){p++;J.ya(BIEN);await J.di(azar(['¡Correcto!','¡Muy bien!','¡Eso es!']))}else{J.ya(ERROR);await J.di(`Era ${a.toLowerCase()}. ¡Casi!`)}}
-    J.marcador(`Aciertos: ${p} de ${ADIVINA.length}`);await J.di(`Acertaste ${p}. ¡Bravo!`);await festeja(J)}},
+    J.marcador(`Aciertos: ${p} de 6`);await J.di(`Acertaste ${p}. ¡Bravo!`);await festeja(J)}},
   chistes:{e:'😂',n:'Chistes',f:async J=>{
     for(const[a,b]of[...CHISTES].sort(()=>Math.random()-.5)){
       J.ya(pct(70,500));await J.di(a);J.cara('Guiño');await J.duerme(900);await J.di(b);
