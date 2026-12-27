@@ -30,7 +30,7 @@ exports.abre=async({guardado={},hash='',mudo=false,vista={width:390,height:780}}
     const cae=[];window.__corta=()=>cae.forEach(f=>f());
     Object.defineProperty(navigator,'bluetooth',{value:{requestDevice:async()=>({addEventListener:(_,f)=>cae.push(f),gatt:{connect:async()=>({getPrimaryService:async()=>({getCharacteristic:async()=>ch})}),disconnect(){}}})}});
     // Voz simulada: dura parecido a la real cuando se prueba con el robot.
-    let r;Object.defineProperty(window,'speechSynthesis',{value:{speak:u=>{window.__dicho(u.text);if(mudo)return;r=setTimeout(()=>u.onend&&u.onend(),real?600+u.text.length*65:25)},cancel(){clearTimeout(r)},getVoices:()=>[]}});
+    let r;Object.defineProperty(window,'speechSynthesis',{value:{speak:u=>{window.__dicho(u.text);if(mudo)return;setTimeout(()=>u.onstart&&u.onstart(),5);r=setTimeout(()=>u.onend&&u.onend(),real?600+u.text.length*65:25)},cancel(){clearTimeout(r)},getVoices:()=>[]}});
   },[guardado,real,mudo]);
   await pg.goto('file:///'+path.resolve(__dirname,'../index.html').replace(/\\/g,'/')+hash);
   R.ok=(n,c,x='')=>{if(!c)R.mal++;console.log(c?'ok   ':'FALLA',n,x)};
