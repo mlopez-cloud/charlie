@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Charlie</title>
+<style>
+:root{--tinta:#14213d;--gris:#56627a;--fondo:#e9eff5;--hoja:#fff;--raya:#cbd5e1;--ama:#ffc800;--rojo:#c81e1e;
+--mov:#1d5fd1;--exp:#8a3fc2;--con:#b45309;--sen:#0b7a5b}
+*{box-sizing:border-box}
+body{margin:0;font:17px/1.4 system-ui,sans-serif;color:var(--tinta);background:var(--fondo);-webkit-text-size-adjust:100%;
+padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+button,select,input{font:inherit;color:inherit}
+button{min-height:48px;border:0;border-radius:10px;background:var(--hoja);font-weight:650;padding:8px 12px;touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+button:active{filter:brightness(.88)}button:disabled{opacity:.45}
+:focus-visible{outline:3px solid var(--mov);outline-offset:2px}
+header{position:sticky;top:0;z-index:5;background:var(--tinta);color:#fff;padding:calc(8px + env(safe-area-inset-top)) 14px 8px;display:flex;gap:10px;align-items:center}
+header h1{font-size:21px;margin:0}#estado{font-size:14px;line-height:1.25;color:#d5deee;flex:1;min-width:0}
+#con{background:var(--ama);color:var(--tinta)}#alto{background:var(--rojo);color:#fff}
+main{max-width:620px;margin:auto;padding:14px}
+[hidden]{display:none!important}
+h2{font-size:18px;margin:22px 0 8px}h2:first-child{margin-top:4px}
+nav{position:fixed;inset:auto 0 0;background:var(--hoja);border-top:1px solid var(--raya);display:flex;padding:6px 8px calc(6px + env(safe-area-inset-bottom));gap:4px;z-index:5}
+nav button{flex:1;padding:4px;font-size:15px;color:var(--gris)}nav button[aria-selected=true]{background:var(--tinta);color:#fff}
+.g{display:grid;gap:8px}.g2{grid-template-columns:1fr 1fr}.g3{grid-template-columns:repeat(3,1fr)}.g4{grid-template-columns:repeat(4,1fr)}
+.cruz button{min-height:72px;font-size:16px;background:var(--mov);color:#fff;touch-action:none}.cruz .ic{display:block;font-size:24px;line-height:1}
+.mov{background:var(--mov);color:#fff}.exp{background:var(--exp);color:#fff}.con{background:var(--con);color:#fff}.sen{background:var(--sen);color:#fff}
+.fila{display:flex;gap:10px;align-items:center}.fila>input[type=range]{flex:1;min-width:0;min-height:44px;accent-color:var(--mov)}
+.punto{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;width:180px;padding:8px;background:#111827;border-radius:12px}
+.punto button{min-height:0;aspect-ratio:1;padding:0;border-radius:5px;background:#374151}.punto button[aria-pressed=true]{background:#fff}
+.cara{padding:6px;display:flex;flex-direction:column;align-items:center;gap:5px;font-size:14px}
+.mini{display:grid;grid-template-columns:repeat(5,7px);gap:2px;background:#111827;padding:5px;border-radius:6px}.mini i{height:7px;border-radius:1px;background:#374151}.mini i.x{background:#fff}
+.dato{background:var(--hoja);border-radius:12px;padding:12px 14px;display:flex;align-items:center;gap:12px;margin-bottom:8px}
+.dato b{font-size:24px;font-variant-numeric:tabular-nums;margin-left:auto;text-align:right}.dato small{display:block;color:var(--gris)}
+.barra{height:10px;border-radius:5px;background:var(--fondo);overflow:hidden;margin-top:6px}.barra i{display:block;height:100%;width:0;background:var(--sen)}
+#muestra{width:44px;height:44px;border-radius:50%;border:2px solid var(--raya);flex:none}
+.lista{display:flex;flex-direction:column;gap:6px}
+.bl{border-radius:12px;padding:8px 10px;color:#fff}.bl.activo{outline:4px solid var(--ama);outline-offset:1px}
+.bl .cab{position:relative;min-height:44px;padding-right:52px;display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center}.bl .cab>strong{margin-right:2px}
+.bl select,.bl input{min-height:44px;border:0;border-radius:8px;background:#fff;color:var(--tinta);padding:4px 8px;max-width:100%}
+.bl input[type=number]{width:58px}.bl input[type=text]{width:150px}.bl input[type=color]{width:54px;padding:4px}
+.bl .mas{position:absolute;right:0;top:0;min-width:44px;min-height:44px;background:rgba(255,255,255,.2);color:#fff}
+.bl .acc{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px}.bl .acc button{font-size:14px;padding:4px;color:var(--tinta)}
+.bl .lista{background:rgba(255,255,255,.93);border-radius:10px;padding:8px;margin-top:8px}.bl p{margin:8px 0 -2px;font-weight:650}
+.agrega{background:transparent;border:2px dashed var(--gris);color:var(--tinta);width:100%}
+#hoja{position:fixed;inset:0;background:rgba(20,33,61,.55);z-index:9;display:flex;align-items:flex-end}
+#hoja>div{background:var(--fondo);width:100%;max-width:620px;margin:auto auto 0;max-height:82vh;overflow:auto;border-radius:18px 18px 0 0;padding:14px 14px calc(18px + env(safe-area-inset-bottom))}
+.txt{width:100%;min-height:48px;border:1px solid var(--raya);border-radius:10px;padding:8px 12px;background:#fff}
+.nota{color:var(--gris);font-size:15px;margin:6px 0}#aviso{background:#fff3c4;border-radius:12px;padding:12px;margin:0 0 12px}
+#p-ajustes label{display:block;margin:12px 0 4px;font-weight:600}#p-ajustes label.fila{display:flex}
+#p-ajustes input[type=checkbox]{width:26px;height:26px}
+</style></head><body>
+<header><h1>Charlie</h1><div id="estado" role="status">Sin conexión</div><button id="con">Conectar</button><button id="alto" hidden>Detener</button></header>
+<main>
+<p id="aviso" role="alert" hidden></p>
+
+<section id="p-control">
+<h2>Caminar</h2>
+<div class="g g3 cruz">
+<span></span><button data-w="1,1"><span class="ic" aria-hidden="true">▲</span>Adelante</button><span></span>
+<button data-w="1,-1"><span class="ic" aria-hidden="true">◀</span>Izquierda</button><button data-w="-1,-1"><span class="ic" aria-hidden="true">▼</span>Atrás</button><button data-w="-1,1"><span class="ic" aria-hidden="true">▶</span>Derecha</button>
+</div>
+<p class="nota">Mantén presionado para caminar. Al soltar, se detiene.</p>
+<label class="fila">Velocidad <input type="range" id="vel" min="10" max="80" value="30"><output id="velt">30%</output></label>
+<h2>Brazos y cabeza</h2>
+<div class="g g2"><button class="mov" data-bz="150">Mover a un lado</button><button class="mov" data-bz="-150">Mover al otro</button><button class="mov" data-bz="360">Vuelta completa</button><button class="mov" id="saluda">Saludar</button></div>
+<h2>Bailes</h2>
+<div class="g g3"><button class="con" data-b="cucaracha">La cucaracha</button><button class="con" data-b="estrellita">Estrellita</button><button class="con" data-b="navidad">Navidad</button></div>
+<h2>Caras</h2><div class="g g4" id="caras"></div>
+<h2>Dibuja su cara</h2>
+<div class="fila"><div class="punto" id="dib"></div><div class="g" style="flex:1"><button id="dibb">Borrar</button><button id="dibt">Encender todo</button></div></div>
+<h2>Escribir en la pantalla</h2>
+<div class="fila"><input class="txt" id="txt" maxlength="30" placeholder="HOLA" aria-label="Texto para la pantalla"><button class="exp" id="txtb">Mostrar</button></div>
+<h2>Piano</h2><div class="g g4" id="piano"></div>
+<label class="fila">Volumen <input type="range" id="vol" min="0" max="100" value="50"><output id="volt">50%</output></label>
+<h2>Luces</h2>
+<div class="g g3"><button class="sen" data-o="100 100 100 100">Prender ojos</button><button class="sen" data-o="100 0 100 0">Guiño</button><button class="sen" data-o="0 0 0 0">Apagar ojos</button></div>
+<label class="fila" style="margin-top:10px">Color del botón <input type="color" id="luz" value="#00a0ff" style="width:80px;height:48px"></label>
+</section>
+
+<section id="p-sensores" hidden>
+<div class="dato"><div style="flex:1">Ojos: distancia<small>Qué tan lejos ve algo</small><div class="barra"><i id="dbar"></i></div></div><b id="d-dist">—</b></div>
+<div class="dato"><span id="muestra"></span><div>Color<small>Acércale algo de color</small></div><b id="d-color">—</b></div>
+<div class="dato"><div>Postura<small>Desde que se conectó</small></div><b id="d-incl">—</b></div>
+<div class="dato"><div>Batería<small id="d-mv"></small></div><b id="d-bat">—</b></div>
+<h2>Motores</h2><div id="d-mot"><p class="nota">Conecta a Charlie para ver los motores.</p></div>
+</section>
+
+<section id="p-programa" hidden>
+<div class="fila"><button class="sen" id="corre" style="flex:1">▶ Ejecutar</button><button id="progs">Mis programas</button></div>
+<h2 id="pnom">Programa nuevo</h2>
+<div class="lista" id="prog"></div>
+</section>
+
+<section id="p-ajustes" hidden>
+<h2>Qué hay en cada conector</h2>
+<p class="nota">Si Charlie camina al revés o mueve otra cosa, corrígelo aquí. Se guarda en este teléfono.</p>
+<label for="a-der">Pierna derecha</label><select class="txt" id="a-der"></select>
+<label for="a-izq">Pierna izquierda</label><select class="txt" id="a-izq"></select>
+<label for="a-bra">Brazos y cabeza</label><select class="txt" id="a-bra"></select>
+<label class="fila"><input type="checkbox" id="a-inv"> Camina al revés</label>
+<label class="fila"><input type="checkbox" id="a-gir"> Gira al revés</label>
+<label for="a-pan">Posición de la pantalla</label><select class="txt" id="a-pan"><option value="0">Normal</option><option value="1">Girada a la derecha</option><option value="2">De cabeza</option><option value="3">Girada a la izquierda</option></select>
+<h2>Probar un motor</h2>
+<div class="g g3" id="a-prueba"></div><p class="nota">Cada botón gira un poco ese motor, para saber qué mueve.</p>
+</section>
+</main>
+<nav role="tablist"><button role="tab" data-p="control">Control</button><button role="tab" data-p="sensores">Sensores</button><button role="tab" data-p="programa">Programar</button><button role="tab" data-p="ajustes">Ajustes</button></nav>
+<div id="hoja" hidden><div role="dialog" aria-modal="true"></div></div>
+<script>const PROGRAMA='@@PROGRAMA@@';</script>
+<script>
+@@GUION@@
+</script></body></html>
